@@ -1,0 +1,12 @@
+{
+  "name": "papas-place-league",
+  "version": "1.0.0",
+  "description": "Papa's Place est. 2004 — Pool & Poker League Portal with Tournament Director Import",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
