@@ -451,6 +451,10 @@
             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             Reset Demo Data
           </button>
+          <button id="clearEventsBtn" class="px-3.5 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-rose-300 text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            Clear Events &amp; Archive
+          </button>
         </div>
       </div>
 
@@ -1111,23 +1115,14 @@
   }
 
       ],
-      recentPokerEvents: [
-        { name: 'Thursday NLH #11 — Deepstack', date: 'Dec 10, 2026', entries: 28, winner: 'Marcus Vance', payout: '$560' },
-        { name: 'Thursday NLH #10 — Bounty', date: 'Dec 3, 2026', entries: 32, winner: 'Elena Rostova', payout: '$640' },
-        { name: 'Thursday NLH #9 — Freezeout', date: 'Nov 26, 2026', entries: 24, winner: 'Liam O\'Connor', payout: '$480' }
-      ],
+      recentPokerEvents: [],
       schedule: [
         { league: 'Pool', title: 'Week 13: Rack & Roll vs. Felt Sharks', date: 'Tue, Dec 22 • 7:00 PM', location: 'Tables 1–4 (8-Ball & 9-Ball)', badge: 'Featured Match' },
         { league: 'Pool', title: 'Week 13: Cue Kings vs. Corner Pocket', date: 'Tue, Dec 22 • 7:00 PM', location: 'Tables 5–8 (8-Ball & 9-Ball)', badge: 'Division Play' },
         { league: 'Poker', title: 'Thursday Night NLH #12 — Holiday Bounty', date: 'Thu, Dec 24 • 7:30 PM', location: 'Main Poker Room ($40 + $10 KO)', badge: 'TD Clock Live' },
         { league: 'Poker', title: 'Season 12 Double-Points Major', date: 'Thu, Dec 31 • 6:30 PM', location: 'Main Poker Room ($60 Freezeout)', badge: 'Major Event' }
       ],
-      archive: [
-        { league: 'Poker', week: 'Week 11 • Dec 10, 2026', title: 'Thursday NLH #11 — Deepstack (28 Entries)', details: '1st: Marcus Vance ($560) • 2nd: Elena Rostova ($340) • 3rd: Liam O\'Connor ($220) • Bubble: Tasha Kim' },
-        { league: 'Pool', week: 'Week 11 • Dec 8, 2026', title: 'Rack & Roll 5 – 3 Felt Sharks', details: 'MVP: Devon Brooks (3-0, 1 Break & Run) • Elena Rostova (2-1, 1 ERO)' },
-        { league: 'Poker', week: 'Week 10 • Dec 3, 2026', title: 'Thursday NLH #10 — Bounty Night (32 Entries)', details: '1st: Elena Rostova ($640, 5 KOs) • 2nd: Devon Brooks ($380) • 3rd: Victor Alvarez ($240)' },
-        { league: 'Pool', week: 'Week 10 • Dec 1, 2026', title: 'Cue Kings 5 – 4 Corner Pocket', details: 'MVP: Marcus Vance (3-0) • Tasha Kim (2-1, 1 Break & Run)' }
-      ],
+      archive: [],
       siteSettings: {
         seasonBadge: 'Season 12 Live',
         heroPill: '2026 Winter-Spring Championship',
@@ -1145,7 +1140,7 @@
       }
     };
 
-    const STORAGE_KEY = 'cue_felt_league_v3';
+    const STORAGE_KEY = 'cue_felt_league_v4';
     let state = loadState();
     let activeTab = 'overview';
     let archiveFilter = 'ALL';
@@ -1352,7 +1347,7 @@
       const kpis = [
         { label: 'Active Pool Players', value: state.poolPlayers.length, sub: `${totalBAndR} Break & Runs`, icon: 'circle-dot', color: 'text-emerald-400' },
         { label: 'Active Poker Players', value: state.pokerPlayers.length, sub: `${totalKOs} Total Hits`, icon: 'spade', color: 'text-amber-400' },
-        { label: 'Poker Payouts', value: `$${totalPokerPrize.toLocaleString()}`, sub: `${state.recentPokerEvents.length} Logged Events`, icon: 'banknote', color: 'text-emerald-400' },
+        { label: 'Poker Payouts', value: `$${totalPokerPrize.toLocaleString()}`, sub: state.recentPokerEvents.length ? `${state.recentPokerEvents.length} Logged Events` : 'Lifetime TD Totals', icon: 'banknote', color: 'text-emerald-400' },
         { label: 'Pool Matches Logged', value: Math.round(totalPoolMatches / 2), sub: '8-Ball & 9-Ball Combined', icon: 'trophy', color: 'text-amber-400' }
       ];
 
@@ -1501,7 +1496,12 @@
     }
 
     function renderRecentPokerEvents() {
-      document.getElementById('recentPokerEvents').innerHTML = state.recentPokerEvents.map(ev => `
+      const el = document.getElementById('recentPokerEvents');
+      if (!state.recentPokerEvents || !state.recentPokerEvents.length) {
+        el.innerHTML = '<p class="text-xs text-slate-400">No individual events logged yet. Upload a single event from The Tournament Director to log it here.</p>';
+        return;
+      }
+      el.innerHTML = state.recentPokerEvents.map(ev => `
         <div class="p-3 rounded-xl bg-arena-900 border border-white/10">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-white truncate">${escapeHtml(ev.name)}</span>
@@ -2081,6 +2081,14 @@
         ].join('\n');
         document.getElementById('tdPasteInput').value = sampleCsv;
         parseRawContent(sampleCsv, 'TD_Event12_Players_Export.csv');
+      });
+
+      document.getElementById('clearEventsBtn').addEventListener('click', () => {
+        state.recentPokerEvents = [];
+        state.archive = [];
+        saveState(true);
+        renderAll();
+        showToast('Cleared sample events & archive.');
       });
 
       document.getElementById('resetDemoDataBtn').addEventListener('click', () => {
