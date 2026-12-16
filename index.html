@@ -188,6 +188,15 @@
       <!-- Top KPI Strip -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="overviewKpis"></div>
 
+      <!-- Quick External Links (hidden if empty) -->
+      <div id="externalLinksSection" class="hidden glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-sm font-bold text-white">
+          <i data-lucide="external-link" class="w-4 h-4 text-amber-400"></i>
+          <span>Community &amp; Partner Sites</span>
+        </div>
+        <div id="externalLinksBar" class="flex flex-wrap gap-2"></div>
+      </div>
+
       <!-- Dual League Spotlight -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Pool Top 5 -->
@@ -672,6 +681,20 @@
             </button>
           </div>
         </div>
+
+        <!-- External Links Manager -->
+        <div class="border-t border-white/10 pt-5 space-y-3">
+          <h4 class="text-sm font-bold text-white uppercase tracking-wider">Manage External Website Links</h4>
+          <p class="text-xs text-slate-400">Add links to a friend's poker site, Facebook group, RSVP page, or sponsor site. They appear on the Home page.</p>
+          <div id="settingsLinksList" class="space-y-2"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="newLinkLabel" type="text" placeholder="Button Label (e.g. Friend's Poker Site)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500" />
+            <input id="newLinkUrl" type="url" placeholder="https://example.com" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500" />
+            <button id="addExternalLinkBtn" type="button" class="px-4 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-amber-400">
+              + Add Website Link
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1123,6 +1146,7 @@
         { league: 'Poker', title: 'Season 12 Double-Points Major', date: 'Thu, Dec 31 • 6:30 PM', location: 'Main Poker Room ($60 Freezeout)', badge: 'Major Event' }
       ],
       archive: [],
+      externalLinks: [],
       siteSettings: {
         seasonBadge: 'Season 12 Live',
         heroPill: '2026 Winter-Spring Championship',
@@ -1162,6 +1186,7 @@
           if (parsed && Array.isArray(parsed.poolPlayers) && Array.isArray(parsed.pokerPlayers)) {
             parsed.siteSettings = { ...DEFAULT_DATA.siteSettings, ...(parsed.siteSettings || {}) };
             if (!Array.isArray(parsed.archive)) parsed.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
+            if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             return parsed;
           }
         }
@@ -1177,6 +1202,7 @@
           if (remote && Array.isArray(remote.poolPlayers) && Array.isArray(remote.pokerPlayers)) {
             remote.siteSettings = { ...DEFAULT_DATA.siteSettings, ...(remote.siteSettings || {}) };
             if (!Array.isArray(remote.archive)) remote.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
+            if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             state = remote;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             renderAll();
@@ -1319,6 +1345,7 @@
       renderRecentPokerEvents();
       renderSchedule();
       renderArchive();
+      renderExternalLinks();
       if (activeTab === 'pool') renderPoolChart();
       if (activeTab === 'poker') renderPokerChart();
       if (window.lucide) lucide.createIcons();
@@ -1513,6 +1540,54 @@
           <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ev.date)} • ${ev.entries} Entries</div>
         </div>
       `).join('');
+    }
+
+    function safeExternalUrl(raw) {
+      const t = String(raw || '').trim();
+      if (!t) return '';
+      if (/^https?:\/\//i.test(t)) return t;
+      return 'https://' + t;
+    }
+
+    function renderExternalLinks() {
+      const links = Array.isArray(state.externalLinks) ? state.externalLinks : [];
+      const section = document.getElementById('externalLinksSection');
+      const bar = document.getElementById('externalLinksBar');
+      if (section && bar) {
+        if (!links.length) {
+          section.classList.add('hidden');
+        } else {
+          section.classList.remove('hidden');
+          bar.innerHTML = links.map(l => `
+            <a href="${escapeHtml(safeExternalUrl(l.url))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition">
+              <span>${escapeHtml(l.label)}</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+            </a>
+          `).join('');
+        }
+      }
+
+      const listEl = document.getElementById('settingsLinksList');
+      if (listEl) {
+        listEl.innerHTML = links.map((l, idx) => `
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-arena-900 border border-white/10 text-xs">
+            <div class="min-w-0 truncate">
+              <span class="font-bold text-amber-400 mr-2">${escapeHtml(l.label)}</span>
+              <span class="text-slate-400">${escapeHtml(l.url)}</span>
+            </div>
+            <button type="button" data-del-link="${idx}" class="text-rose-400 hover:text-rose-300 font-bold shrink-0 px-2 py-1">Remove</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('[data-del-link]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const i = parseInt(btn.dataset.delLink, 10);
+            state.externalLinks.splice(i, 1);
+            saveState(true);
+            renderAll();
+            showToast('Website link removed.');
+          });
+        });
+      }
     }
 
     function renderArchive() {
@@ -2155,6 +2230,22 @@
           });
           renderArchive();
         });
+      });
+
+      document.getElementById('addExternalLinkBtn').addEventListener('click', () => {
+        const label = document.getElementById('newLinkLabel').value.trim();
+        const rawUrl = document.getElementById('newLinkUrl').value.trim();
+        if (!label || !rawUrl) {
+          showToast('Please enter both a button label and website URL.');
+          return;
+        }
+        state.externalLinks = Array.isArray(state.externalLinks) ? state.externalLinks : [];
+        state.externalLinks.push({ label, url: safeExternalUrl(rawUrl) });
+        document.getElementById('newLinkLabel').value = '';
+        document.getElementById('newLinkUrl').value = '';
+        saveState(true);
+        renderAll();
+        showToast('Website link added!');
       });
 
       document.getElementById('addArchiveItemBtn').addEventListener('click', () => {
