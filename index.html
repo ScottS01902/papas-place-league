@@ -392,6 +392,23 @@
           </table>
         </div>
       </div>
+
+      <!-- Saved Tournament Director Reports -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="file-text" class="w-5 h-5 text-amber-400"></i>
+              Tournament Director Reports
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Click any saved report to view the full results table from The Tournament Director.</p>
+          </div>
+          <button type="button" data-goto="upload" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold transition w-fit">
+            + Upload Tourney Report
+          </button>
+        </div>
+        <div id="tourneyReportsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
     </section>
 
     <!-- TAB: SCHEDULE & RULES -->
@@ -572,6 +589,31 @@
       </div>
       </div>
 
+      <!-- Upload Standalone Tournament Director Report -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Full Report Archive</span>
+          <h3 class="text-lg font-bold text-white">Add a Tournament Director Report</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Save complete HTML, CSV, or TXT reports exported from The Tournament Director so players can view them anytime under the Poker League tab.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="newReportTitle" type="text" placeholder="Report Title (e.g. Friday NLH #12 Results)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <input id="newReportDate" type="text" placeholder="Date (e.g. Dec 18, 2026)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-bold text-amber-300 cursor-pointer transition">
+            <i data-lucide="file-up" class="w-4 h-4"></i>
+            <span id="newReportFileLabel">Choose TD Report File</span>
+            <input id="newReportFile" type="file" accept=".html,.htm,.csv,.tsv,.txt" class="hidden" />
+          </label>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <p id="newReportStatus" class="text-[11px] text-slate-400">Accepts .html, .htm, .csv, or .txt exports from The Tournament Director.</p>
+          <button id="saveTourneyReportBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shrink-0">
+            Save Report to Site
+          </button>
+        </div>
+        <div id="settingsReportsList" class="space-y-2 pt-2"></div>
+      </div>
+
       <!-- Site Settings & Schedule Editor -->
       <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -714,6 +756,22 @@
     </section>
 
   </main>
+
+  <!-- Tournament Report Viewer Modal -->
+  <div id="reportModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-card rounded-2xl max-w-5xl w-full h-[88vh] flex flex-col border border-white/15 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/10 bg-arena-900">
+        <div class="min-w-0">
+          <h3 id="reportModalTitle" class="text-base sm:text-lg font-black text-white truncate"></h3>
+          <p id="reportModalMeta" class="text-xs text-slate-400 truncate"></p>
+        </div>
+        <button id="closeReportModalBtn" type="button" class="p-1.5 rounded-lg bg-arena-800 hover:bg-arena-700 text-slate-300 shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="reportModalBody" class="flex-1 bg-white overflow-auto"></div>
+    </div>
+  </div>
 
   <!-- Player Profile Modal -->
   <div id="playerModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1162,6 +1220,7 @@
       ],
       archive: [],
       externalLinks: [],
+      tourneyReports: [],
       siteSettings: {
         seasonBadge: 'Season 12 Live',
         heroPill: '2026 Winter-Spring Championship',
@@ -1186,6 +1245,7 @@
     let archiveFilter = 'ALL';
     let defaultHeroSrc = '';
     let pendingHeroImage = null;
+    let pendingReportFile = null;
     let poolSort = { key: 'points', dir: 'desc' };
     let pokerSort = { key: 'totalWinnings', dir: 'desc' };
     let poolChartInstance = null;
@@ -1205,6 +1265,7 @@
             parsed.siteSettings = { ...DEFAULT_DATA.siteSettings, ...(parsed.siteSettings || {}) };
             if (!Array.isArray(parsed.archive)) parsed.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
+            if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
             return parsed;
           }
         }
@@ -1221,6 +1282,7 @@
             remote.siteSettings = { ...DEFAULT_DATA.siteSettings, ...(remote.siteSettings || {}) };
             if (!Array.isArray(remote.archive)) remote.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
+            if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
             state = remote;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             renderAll();
@@ -1379,6 +1441,7 @@
       renderSchedule();
       renderArchive();
       renderExternalLinks();
+      renderTourneyReports();
       if (activeTab === 'pool') renderPoolChart();
       if (activeTab === 'poker') renderPokerChart();
       if (window.lucide) lucide.createIcons();
@@ -1573,6 +1636,81 @@
           <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ev.date)} • ${ev.entries} Entries</div>
         </div>
       `).join('');
+    }
+
+    function renderTourneyReports() {
+      const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
+      const listEl = document.getElementById('tourneyReportsList');
+      if (listEl) {
+        if (!reports.length) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 col-span-full">No tourney reports saved yet. Upload a report under TD Stats Upload to display it here.</p>';
+        } else {
+          listEl.innerHTML = reports.map((r, idx) => `
+            <button type="button" data-open-report="${idx}" class="text-left p-4 rounded-xl bg-arena-900 hover:bg-arena-800 border border-white/10 hover:border-amber-500/40 transition space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">${escapeHtml((r.format || 'HTML').toUpperCase())}</span>
+                <span class="text-xs text-slate-400">${escapeHtml(r.date || '')}</span>
+              </div>
+              <div class="text-sm font-bold text-white truncate">${escapeHtml(r.title)}</div>
+              <div class="text-[11px] text-slate-400 flex items-center gap-1">
+                <i data-lucide="eye" class="w-3.5 h-3.5 text-amber-400"></i>
+                Click to view full report
+              </div>
+            </button>
+          `).join('');
+          listEl.querySelectorAll('[data-open-report]').forEach(btn => {
+            btn.addEventListener('click', () => openReportModal(parseInt(btn.dataset.openReport, 10)));
+          });
+        }
+      }
+
+      const manageEl = document.getElementById('settingsReportsList');
+      if (manageEl) {
+        manageEl.innerHTML = reports.map((r, idx) => `
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-arena-900 border border-white/10 text-xs">
+            <div class="min-w-0 truncate">
+              <span class="font-bold text-amber-400 mr-2">${escapeHtml(r.title)}</span>
+              <span class="text-slate-400">${escapeHtml(r.date || '')} • ${escapeHtml(r.filename || '')}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-view-report="${idx}" class="text-emerald-400 hover:text-emerald-300 font-bold px-2 py-1">View</button>
+              <button type="button" data-del-report="${idx}" class="text-rose-400 hover:text-rose-300 font-bold px-2 py-1">Remove</button>
+            </div>
+          </div>
+        `).join('');
+        manageEl.querySelectorAll('[data-view-report]').forEach(btn => {
+          btn.addEventListener('click', () => openReportModal(parseInt(btn.dataset.viewReport, 10)));
+        });
+        manageEl.querySelectorAll('[data-del-report]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const i = parseInt(btn.dataset.delReport, 10);
+            state.tourneyReports.splice(i, 1);
+            saveState(true);
+            renderAll();
+            showToast('Tourney report removed.');
+          });
+        });
+      }
+    }
+
+    function openReportModal(idx) {
+      const r = (state.tourneyReports || [])[idx];
+      if (!r) return;
+      document.getElementById('reportModalTitle').textContent = r.title || 'Tournament Report';
+      document.getElementById('reportModalMeta').textContent = [r.date, r.filename].filter(Boolean).join(' • ');
+      const body = document.getElementById('reportModalBody');
+      if (r.format === 'html' || /<html|<table|<body/i.test(r.content || '')) {
+        body.innerHTML = '';
+        const iframe = document.createElement('iframe');
+        iframe.className = 'w-full h-full border-0 bg-white';
+        iframe.setAttribute('sandbox', '');
+        iframe.srcdoc = r.content || '';
+        body.appendChild(iframe);
+      } else {
+        body.innerHTML = `<pre class="p-5 text-xs font-mono text-slate-900 whitespace-pre-wrap">${escapeHtml(r.content || '')}</pre>`;
+      }
+      document.getElementById('reportModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
     }
 
     function safeExternalUrl(raw) {
@@ -2306,6 +2444,60 @@
           });
           renderArchive();
         });
+      });
+
+      document.getElementById('newReportFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const ext = (file.name.split('.').pop() || 'txt').toLowerCase();
+          pendingReportFile = {
+            filename: file.name,
+            format: (ext === 'htm' || ext === 'html') ? 'html' : ext,
+            content: String(reader.result || '')
+          };
+          document.getElementById('newReportFileLabel').textContent = file.name.slice(0, 24);
+          if (!document.getElementById('newReportTitle').value.trim()) {
+            document.getElementById('newReportTitle').value = file.name.replace(/\.(html?|csv|tsv|txt)$/i, '');
+          }
+          document.getElementById('newReportStatus').textContent = `Ready to save: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('saveTourneyReportBtn').addEventListener('click', () => {
+        if (!pendingReportFile || !pendingReportFile.content) {
+          showToast('Please choose a Tournament Director report file first.');
+          return;
+        }
+        const title = document.getElementById('newReportTitle').value.trim() || pendingReportFile.filename;
+        const date = document.getElementById('newReportDate').value.trim() || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        state.tourneyReports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
+        state.tourneyReports.unshift({
+          id: 'rep_' + Date.now(),
+          title,
+          date,
+          filename: pendingReportFile.filename,
+          format: pendingReportFile.format,
+          content: pendingReportFile.content
+        });
+        pendingReportFile = null;
+        document.getElementById('newReportTitle').value = '';
+        document.getElementById('newReportDate').value = '';
+        document.getElementById('newReportFileLabel').textContent = 'Choose TD Report File';
+        document.getElementById('newReportStatus').textContent = 'Accepts .html, .htm, .csv, or .txt exports from The Tournament Director.';
+        saveState(true);
+        renderAll();
+        showToast('Tourney report saved!');
+      });
+
+      document.getElementById('closeReportModalBtn').addEventListener('click', () => {
+        document.getElementById('reportModal').classList.add('hidden');
+      });
+      document.getElementById('reportModal').addEventListener('click', (e) => {
+        if (e.target.id === 'reportModal') document.getElementById('reportModal').classList.add('hidden');
       });
 
       document.getElementById('addExternalLinkBtn').addEventListener('click', () => {
