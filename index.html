@@ -218,7 +218,7 @@
               </div>
               <div>
                 <h3 class="text-lg font-bold text-white">Poker League Leaders</h3>
-                <p class="text-xs text-slate-400">Top 5 Tournament Director Points</p>
+                <p class="text-xs text-slate-400">Top 5 by Total Winnings</p>
               </div>
             </div>
             <button data-goto="poker" class="text-xs font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1">
@@ -342,7 +342,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="glass-card rounded-2xl p-5 lg:col-span-2">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Top 8 Poker Players — Season Points</h3>
+            <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Top 8 Poker Players — Total Winnings</h3>
             <span class="text-xs text-slate-400">Synced with TD Rankings</span>
           </div>
           <div class="relative h-64">
@@ -364,15 +364,19 @@
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="bg-arena-900/90 border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
-                <th class="py-3.5 px-4 font-bold">Rank</th>
-                <th class="py-3.5 px-4 font-bold cursor-pointer hover:text-white" data-poker-sort="name">Player</th>
-                <th class="py-3.5 px-4 font-bold text-right cursor-pointer hover:text-white" data-poker-sort="events">Events</th>
-                <th class="py-3.5 px-4 font-bold text-right cursor-pointer hover:text-white" data-poker-sort="wins">Wins</th>
-                <th class="py-3.5 px-4 font-bold text-right cursor-pointer hover:text-white" data-poker-sort="cashes">Cashes</th>
-                <th class="py-3.5 px-4 font-bold text-right cursor-pointer hover:text-white" data-poker-sort="itmPct">ITM %</th>
-                <th class="py-3.5 px-4 font-bold text-right cursor-pointer hover:text-white" data-poker-sort="knockouts">KOs</th>
-                <th class="py-3.5 px-4 font-bold text-right cursor-pointer hover:text-white" data-poker-sort="winnings">Winnings</th>
-                <th class="py-3.5 px-4 font-bold text-right cursor-pointer hover:text-white text-amber-400" data-poker-sort="points">Points</th>
+                <th class="py-3.5 px-3 font-bold">#</th>
+                <th class="py-3.5 px-3 font-bold cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="name">Name</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="buyins">Buy-ins</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="hits">Hits</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="totalCost">Total Cost</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap text-amber-400" data-poker-sort="totalWinnings">Total Winnings</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="totalTake">Total Take</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="rebuys">Rebuys</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="rebuysCost">Rebuys Cost</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="first">1st</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="second">2nd</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="third">3rd</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" data-poker-sort="buyinsCost">Buy-ins Cost</th>
               </tr>
             </thead>
             <tbody id="pokerTableBody" class="divide-y divide-white/5"></tbody>
@@ -718,262 +722,392 @@
   {
     "id": "td_1",
     "name": "Mike B",
-    "events": 56,
-    "wins": 11,
-    "cashes": 31,
-    "knockouts": 158,
-    "winnings": 4457.05,
-    "points": 851
+    "buyins": 56,
+    "hits": 158.0,
+    "totalCost": 4420.0,
+    "totalWinnings": 4457.05,
+    "totalTake": 37.05,
+    "rebuys": 120,
+    "rebuysCost": 2995.0,
+    "first": 11,
+    "second": 12,
+    "third": 8,
+    "buyinsCost": 1425.0
   },
   {
     "id": "td_2",
     "name": "Greg O",
-    "events": 56,
-    "wins": 9,
-    "cashes": 18,
-    "knockouts": 99,
-    "winnings": 3176.55,
-    "points": 538
+    "buyins": 56,
+    "hits": 99.0,
+    "totalCost": 2525.0,
+    "totalWinnings": 3176.55,
+    "totalTake": 651.55,
+    "rebuys": 44,
+    "rebuysCost": 1100.0,
+    "first": 9,
+    "second": 5,
+    "third": 4,
+    "buyinsCost": 1425.0
   },
   {
     "id": "td_3",
     "name": "Rob W",
-    "events": 58,
-    "wins": 7,
-    "cashes": 20,
-    "knockouts": 112,
-    "winnings": 2976.0,
-    "points": 554
+    "buyins": 58,
+    "hits": 112.0,
+    "totalCost": 2320.0,
+    "totalWinnings": 2976.0,
+    "totalTake": 656.0,
+    "rebuys": 34,
+    "rebuysCost": 845.0,
+    "first": 7,
+    "second": 5,
+    "third": 8,
+    "buyinsCost": 1475.0
   },
   {
     "id": "td_4",
     "name": "Tiff",
-    "events": 39,
-    "wins": 6,
-    "cashes": 11,
-    "knockouts": 84,
-    "winnings": 2254.5,
-    "points": 378
+    "buyins": 39,
+    "hits": 84.0,
+    "totalCost": 1960.0,
+    "totalWinnings": 2254.5,
+    "totalTake": 294.5,
+    "rebuys": 39,
+    "rebuysCost": 960.0,
+    "first": 6,
+    "second": 2,
+    "third": 3,
+    "buyinsCost": 1000.0
   },
   {
     "id": "td_5",
     "name": "Host",
-    "events": 62,
-    "wins": 6,
-    "cashes": 21,
-    "knockouts": 109,
-    "winnings": 2459.55,
-    "points": 563
+    "buyins": 62,
+    "hits": 109.0,
+    "totalCost": 3035.0,
+    "totalWinnings": 2459.55,
+    "totalTake": -575.45,
+    "rebuys": 59,
+    "rebuysCost": 1460.0,
+    "first": 6,
+    "second": 9,
+    "third": 6,
+    "buyinsCost": 1575.0
   },
   {
     "id": "td_6",
     "name": "Joe P",
-    "events": 57,
-    "wins": 5,
-    "cashes": 22,
-    "knockouts": 81,
-    "winnings": 2691.05,
-    "points": 517
+    "buyins": 57,
+    "hits": 81.0,
+    "totalCost": 2845.0,
+    "totalWinnings": 2691.05,
+    "totalTake": -153.95,
+    "rebuys": 56,
+    "rebuysCost": 1395.0,
+    "first": 5,
+    "second": 12,
+    "third": 5,
+    "buyinsCost": 1450.0
   },
   {
     "id": "td_7",
     "name": "Christo",
-    "events": 22,
-    "wins": 4,
-    "cashes": 10,
-    "knockouts": 56,
-    "winnings": 1513.05,
-    "points": 302
+    "buyins": 22,
+    "hits": 56.0,
+    "totalCost": 1120.0,
+    "totalWinnings": 1513.05,
+    "totalTake": 393.05,
+    "rebuys": 22,
+    "rebuysCost": 545.0,
+    "first": 4,
+    "second": 6,
+    "third": 0,
+    "buyinsCost": 575.0
   },
   {
     "id": "td_8",
     "name": "Chris H",
-    "events": 44,
-    "wins": 4,
-    "cashes": 20,
-    "knockouts": 108,
-    "winnings": 3096.58,
-    "points": 531
+    "buyins": 44,
+    "hits": 108.0,
+    "totalCost": 2600.0,
+    "totalWinnings": 3096.58,
+    "totalTake": 496.58,
+    "rebuys": 59,
+    "rebuysCost": 1475.0,
+    "first": 4,
+    "second": 11,
+    "third": 5,
+    "buyinsCost": 1125.0
   },
   {
     "id": "td_9",
     "name": "Uncle Dave",
-    "events": 14,
-    "wins": 3,
-    "cashes": 7,
-    "knockouts": 53,
-    "winnings": 1293.0,
-    "points": 236
+    "buyins": 14,
+    "hits": 53.0,
+    "totalCost": 825.0,
+    "totalWinnings": 1293.0,
+    "totalTake": 468.0,
+    "rebuys": 19,
+    "rebuysCost": 475.0,
+    "first": 3,
+    "second": 3,
+    "third": 1,
+    "buyinsCost": 350.0
   },
   {
     "id": "td_10",
     "name": "Paul B",
-    "events": 9,
-    "wins": 2,
-    "cashes": 4,
-    "knockouts": 25,
-    "winnings": 598.55,
-    "points": 125
+    "buyins": 9,
+    "hits": 25.0,
+    "totalCost": 325.0,
+    "totalWinnings": 598.55,
+    "totalTake": 273.55,
+    "rebuys": 4,
+    "rebuysCost": 100.0,
+    "first": 2,
+    "second": 1,
+    "third": 1,
+    "buyinsCost": 225.0
   },
   {
     "id": "td_11",
     "name": "Jeremy W",
-    "events": 18,
-    "wins": 2,
-    "cashes": 7,
-    "knockouts": 34,
-    "winnings": 871.0,
-    "points": 188
+    "buyins": 18,
+    "hits": 34.0,
+    "totalCost": 725.0,
+    "totalWinnings": 871.0,
+    "totalTake": 146.0,
+    "rebuys": 11,
+    "rebuysCost": 275.0,
+    "first": 2,
+    "second": 4,
+    "third": 1,
+    "buyinsCost": 450.0
   },
   {
     "id": "td_12",
     "name": "Tiffany H",
-    "events": 2,
-    "wins": 1,
-    "cashes": 1,
-    "knockouts": 6,
-    "winnings": 225.0,
-    "points": 37
+    "buyins": 2,
+    "hits": 6.0,
+    "totalCost": 75.0,
+    "totalWinnings": 225.0,
+    "totalTake": 150.0,
+    "rebuys": 1,
+    "rebuysCost": 25.0,
+    "first": 1,
+    "second": 0,
+    "third": 0,
+    "buyinsCost": 50.0
   },
   {
     "id": "td_13",
     "name": "Joe Jr",
-    "events": 11,
-    "wins": 1,
-    "cashes": 5,
-    "knockouts": 12,
-    "winnings": 562.5,
-    "points": 99
+    "buyins": 11,
+    "hits": 12.0,
+    "totalCost": 850.0,
+    "totalWinnings": 562.5,
+    "totalTake": -287.5,
+    "rebuys": 23,
+    "rebuysCost": 575.0,
+    "first": 1,
+    "second": 2,
+    "third": 2,
+    "buyinsCost": 275.0
   },
   {
     "id": "td_14",
     "name": "Coady S",
-    "events": 6,
-    "wins": 1,
-    "cashes": 1,
-    "knockouts": 15,
-    "winnings": 225.0,
-    "points": 55
+    "buyins": 6,
+    "hits": 15.0,
+    "totalCost": 350.0,
+    "totalWinnings": 225.0,
+    "totalTake": -125.0,
+    "rebuys": 7,
+    "rebuysCost": 175.0,
+    "first": 1,
+    "second": 0,
+    "third": 0,
+    "buyinsCost": 175.0
   },
   {
     "id": "td_15",
     "name": "Smitty",
-    "events": 5,
-    "wins": 0,
-    "cashes": 1,
-    "knockouts": 8,
-    "winnings": 120.0,
-    "points": 26
+    "buyins": 5,
+    "hits": 8.0,
+    "totalCost": 195.0,
+    "totalWinnings": 120.0,
+    "totalTake": -75.0,
+    "rebuys": 2,
+    "rebuysCost": 45.0,
+    "first": 0,
+    "second": 0,
+    "third": 1,
+    "buyinsCost": 150.0
   },
   {
     "id": "td_16",
     "name": "Roy C",
-    "events": 9,
-    "wins": 0,
-    "cashes": 4,
-    "knockouts": 16,
-    "winnings": 385.0,
-    "points": 72
+    "buyins": 9,
+    "hits": 16.0,
+    "totalCost": 395.0,
+    "totalWinnings": 385.0,
+    "totalTake": -10.0,
+    "rebuys": 6,
+    "rebuysCost": 145.0,
+    "first": 0,
+    "second": 0,
+    "third": 4,
+    "buyinsCost": 250.0
   },
   {
     "id": "td_17",
     "name": "Phil T",
-    "events": 55,
-    "wins": 0,
-    "cashes": 11,
-    "knockouts": 57,
-    "winnings": 1198.05,
-    "points": 264
+    "buyins": 55,
+    "hits": 57.0,
+    "totalCost": 1920.0,
+    "totalWinnings": 1198.05,
+    "totalTake": -721.95,
+    "rebuys": 21,
+    "rebuysCost": 520.0,
+    "first": 0,
+    "second": 8,
+    "third": 3,
+    "buyinsCost": 1400.0
   },
   {
     "id": "td_18",
     "name": "Lg",
-    "events": 4,
-    "wins": 0,
-    "cashes": 1,
-    "knockouts": 1,
-    "winnings": 90.0,
-    "points": 12
+    "buyins": 4,
+    "hits": 1.0,
+    "totalCost": 175.0,
+    "totalWinnings": 90.0,
+    "totalTake": -85.0,
+    "rebuys": 3,
+    "rebuysCost": 75.0,
+    "first": 0,
+    "second": 0,
+    "third": 1,
+    "buyinsCost": 100.0
   },
   {
     "id": "td_19",
     "name": "Judy C",
-    "events": 10,
-    "wins": 0,
-    "cashes": 0,
-    "knockouts": 5,
-    "winnings": 0.0,
-    "points": 10
+    "buyins": 10,
+    "hits": 5.0,
+    "totalCost": 475.0,
+    "totalWinnings": 0.0,
+    "totalTake": -475.0,
+    "rebuys": 8,
+    "rebuysCost": 200.0,
+    "first": 0,
+    "second": 0,
+    "third": 0,
+    "buyinsCost": 275.0
   },
   {
     "id": "td_20",
     "name": "Jordan",
-    "events": 1,
-    "wins": 0,
-    "cashes": 0,
-    "knockouts": 0,
-    "winnings": 0.0,
-    "points": 0
+    "buyins": 1,
+    "hits": 0.0,
+    "totalCost": 25.0,
+    "totalWinnings": 0.0,
+    "totalTake": -25.0,
+    "rebuys": 0,
+    "rebuysCost": 0.0,
+    "first": 0,
+    "second": 0,
+    "third": 0,
+    "buyinsCost": 25.0
   },
   {
     "id": "td_21",
     "name": "Joe",
-    "events": 5,
-    "wins": 0,
-    "cashes": 2,
-    "knockouts": 8,
-    "winnings": 232.0,
-    "points": 41
+    "buyins": 5,
+    "hits": 8.0,
+    "totalCost": 250.0,
+    "totalWinnings": 232.0,
+    "totalTake": -18.0,
+    "rebuys": 5,
+    "rebuysCost": 125.0,
+    "first": 0,
+    "second": 1,
+    "third": 1,
+    "buyinsCost": 125.0
   },
   {
     "id": "td_22",
     "name": "Jeremy",
-    "events": 3,
-    "wins": 0,
-    "cashes": 1,
-    "knockouts": 6,
-    "winnings": 90.0,
-    "points": 27
+    "buyins": 3,
+    "hits": 6.0,
+    "totalCost": 200.0,
+    "totalWinnings": 90.0,
+    "totalTake": -110.0,
+    "rebuys": 5,
+    "rebuysCost": 125.0,
+    "first": 0,
+    "second": 1,
+    "third": 0,
+    "buyinsCost": 75.0
   },
   {
     "id": "td_23",
     "name": "Jeff S",
-    "events": 16,
-    "wins": 0,
-    "cashes": 5,
-    "knockouts": 11,
-    "winnings": 335.55,
-    "points": 82
+    "buyins": 16,
+    "hits": 11.0,
+    "totalCost": 1115.0,
+    "totalWinnings": 335.55,
+    "totalTake": -779.45,
+    "rebuys": 28,
+    "rebuysCost": 690.0,
+    "first": 0,
+    "second": 2,
+    "third": 3,
+    "buyinsCost": 425.0
   },
   {
     "id": "td_24",
     "name": "Gigs",
-    "events": 1,
-    "wins": 0,
-    "cashes": 0,
-    "knockouts": 1,
-    "winnings": 0.0,
-    "points": 2
+    "buyins": 1,
+    "hits": 1.0,
+    "totalCost": 25.0,
+    "totalWinnings": 0.0,
+    "totalTake": -25.0,
+    "rebuys": 0,
+    "rebuysCost": 0.0,
+    "first": 0,
+    "second": 0,
+    "third": 0,
+    "buyinsCost": 25.0
   },
   {
     "id": "td_25",
     "name": "Brian",
-    "events": 1,
-    "wins": 0,
-    "cashes": 0,
-    "knockouts": 0,
-    "winnings": 0.0,
-    "points": 0
+    "buyins": 1,
+    "hits": 0.0,
+    "totalCost": 50.0,
+    "totalWinnings": 0.0,
+    "totalTake": -50.0,
+    "rebuys": 1,
+    "rebuysCost": 25.0,
+    "first": 0,
+    "second": 0,
+    "third": 0,
+    "buyinsCost": 25.0
   },
   {
     "id": "td_26",
     "name": "Brandon",
-    "events": 1,
-    "wins": 0,
-    "cashes": 0,
-    "knockouts": 1,
-    "winnings": 0.0,
-    "points": 2
+    "buyins": 1,
+    "hits": 1.0,
+    "totalCost": 50.0,
+    "totalWinnings": 0.0,
+    "totalTake": -50.0,
+    "rebuys": 1,
+    "rebuysCost": 25.0,
+    "first": 0,
+    "second": 0,
+    "third": 0,
+    "buyinsCost": 25.0
   }
 
       ],
@@ -1011,12 +1145,12 @@
       }
     };
 
-    const STORAGE_KEY = 'cue_felt_league_v2';
+    const STORAGE_KEY = 'cue_felt_league_v3';
     let state = loadState();
     let activeTab = 'overview';
     let archiveFilter = 'ALL';
     let poolSort = { key: 'points', dir: 'desc' };
-    let pokerSort = { key: 'points', dir: 'desc' };
+    let pokerSort = { key: 'totalWinnings', dir: 'desc' };
     let poolChartInstance = null;
     let pokerChartInstance = null;
 
@@ -1197,11 +1331,11 @@
 
     function renderTicker() {
       const topPool = [...state.poolPlayers].sort((a, b) => b.points - a.points)[0];
-      const topPoker = [...state.pokerPlayers].sort((a, b) => b.points - a.points)[0];
+      const topPoker = [...state.pokerPlayers].sort((a, b) => (b.totalWinnings || 0) - (a.totalWinnings || 0))[0];
       const lastEvent = state.recentPokerEvents[0];
       const items = [
         topPool ? `🎱 POOL LEADER: ${topPool.name} (${topPool.points} pts, ${topPool.wins}-${topPool.losses})` : '',
-        topPoker ? `♠ POKER LEADER: ${topPoker.name} (${topPoker.points} pts, $${topPoker.winnings} won)` : '',
+        topPoker ? `♠ POKER LEADER: ${topPoker.name} ($${(topPoker.totalWinnings || 0).toLocaleString()} won, ${topPoker.first || 0} wins)` : '',
         lastEvent ? `🏆 LATEST POKER RESULT: ${lastEvent.winner} won ${lastEvent.name} (${lastEvent.payout})` : '',
         `📅 NEXT MATCHUPS: Pool Tuesdays 7:00 PM • Poker Thursdays 7:30 PM`
       ].filter(Boolean).join('   •   ');
@@ -1212,12 +1346,12 @@
     function renderOverview() {
       const totalPoolMatches = state.poolPlayers.reduce((s, p) => s + (p.matches || 0), 0);
       const totalBAndR = state.poolPlayers.reduce((s, p) => s + (p.breakRuns || 0), 0);
-      const totalPokerPrize = state.pokerPlayers.reduce((s, p) => s + (p.winnings || 0), 0);
-      const totalKOs = state.pokerPlayers.reduce((s, p) => s + (p.knockouts || 0), 0);
+      const totalPokerPrize = state.pokerPlayers.reduce((s, p) => s + (p.totalWinnings || 0), 0);
+      const totalKOs = state.pokerPlayers.reduce((s, p) => s + (p.hits || 0), 0);
 
       const kpis = [
         { label: 'Active Pool Players', value: state.poolPlayers.length, sub: `${totalBAndR} Break & Runs`, icon: 'circle-dot', color: 'text-emerald-400' },
-        { label: 'Active Poker Players', value: state.pokerPlayers.length, sub: `${totalKOs} Season Knockouts`, icon: 'spade', color: 'text-amber-400' },
+        { label: 'Active Poker Players', value: state.pokerPlayers.length, sub: `${totalKOs} Total Hits`, icon: 'spade', color: 'text-amber-400' },
         { label: 'Poker Payouts', value: `$${totalPokerPrize.toLocaleString()}`, sub: `${state.recentPokerEvents.length} Logged Events`, icon: 'banknote', color: 'text-emerald-400' },
         { label: 'Pool Matches Logged', value: Math.round(totalPoolMatches / 2), sub: '8-Ball & 9-Ball Combined', icon: 'trophy', color: 'text-amber-400' }
       ];
@@ -1253,19 +1387,19 @@
         `;
       }).join('');
 
-      const topPoker = [...state.pokerPlayers].sort((a, b) => b.points - a.points).slice(0, 5);
+      const topPoker = [...state.pokerPlayers].sort((a, b) => (b.totalWinnings || 0) - (a.totalWinnings || 0)).slice(0, 5);
       document.getElementById('overviewPokerTop').innerHTML = topPoker.map((p, idx) => `
         <div class="flex items-center justify-between p-3 rounded-xl bg-arena-900/90 border border-white/5">
           <div class="flex items-center gap-3 min-w-0">
             <span class="w-6 h-6 rounded-lg ${idx === 0 ? 'bg-amber-500 text-slate-950' : 'bg-arena-800 text-slate-300'} text-xs font-black flex items-center justify-center shrink-0">${idx + 1}</span>
             <div class="min-w-0">
               <button type="button" data-player-name="${escapeHtml(p.name)}" class="player-link text-sm font-bold text-white hover:text-emerald-400 transition text-left truncate block">${escapeHtml(p.name)}</button>
-              <div class="text-xs text-slate-400">${p.wins} Wins • ${p.cashes} Cashes • ${p.knockouts} KOs</div>
+              <div class="text-xs text-slate-400">${p.buyins} Buy-ins • ${p.hits} Hits • ${p.first} 1st</div>
             </div>
           </div>
           <div class="text-right shrink-0">
-            <div class="text-sm font-black text-amber-400">${p.points} pts</div>
-            <div class="text-xs text-slate-400">$${(p.winnings || 0).toLocaleString()}</div>
+            <div class="text-sm font-black text-amber-400">$${(p.totalWinnings || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+            <div class="text-xs ${(p.totalTake || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(p.totalTake || 0) < 0 ? '-$' + Math.abs(p.totalTake).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '$' + (p.totalTake || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
           </div>
         </div>
       `).join('');
@@ -1322,14 +1456,19 @@
       `).join('');
     }
 
+    function fmtMoney(n) {
+      const v = Number(n || 0);
+      const abs = Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return v < 0 ? `-$${abs}` : `$${abs}`;
+    }
+
     function getFilteredPokerPlayers() {
       const q = (document.getElementById('pokerSearch').value || '').toLowerCase();
       return state.pokerPlayers
-        .map(p => ({ ...p, itmPct: p.events > 0 ? (p.cashes / p.events) * 100 : 0 }))
         .filter(p => p.name.toLowerCase().includes(q))
         .sort((a, b) => {
-          const av = a[pokerSort.key];
-          const bv = b[pokerSort.key];
+          const av = a[pokerSort.key] ?? 0;
+          const bv = b[pokerSort.key] ?? 0;
           if (typeof av === 'string') return pokerSort.dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
           return pokerSort.dir === 'asc' ? av - bv : bv - av;
         });
@@ -1339,20 +1478,24 @@
       const rows = getFilteredPokerPlayers();
       const tbody = document.getElementById('pokerTableBody');
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No poker players match your search.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">No poker players match your search.</td></tr>`;
         return;
       }
       tbody.innerHTML = rows.map((p, idx) => `
-        <tr class="hover:bg-white/[0.03] transition">
-          <td class="py-3 px-4 font-bold text-slate-400">${idx + 1}</td>
-          <td class="py-3 px-4 font-bold text-white"><button type="button" data-player-name="${escapeHtml(p.name)}" class="player-link hover:text-emerald-400 underline decoration-white/20 underline-offset-4 transition text-left">${escapeHtml(p.name)}</button></td>
-          <td class="py-3 px-4 text-right text-slate-300">${p.events}</td>
-          <td class="py-3 px-4 text-right text-amber-400 font-semibold">${p.wins}</td>
-          <td class="py-3 px-4 text-right text-slate-200">${p.cashes}</td>
-          <td class="py-3 px-4 text-right text-slate-300">${p.itmPct.toFixed(1)}%</td>
-          <td class="py-3 px-4 text-right text-rose-400 font-semibold">${p.knockouts}</td>
-          <td class="py-3 px-4 text-right text-emerald-400 font-semibold">$${(p.winnings || 0).toLocaleString()}</td>
-          <td class="py-3 px-4 text-right font-black text-amber-400">${p.points}</td>
+        <tr class="hover:bg-white/[0.03] transition whitespace-nowrap">
+          <td class="py-3 px-3 font-bold text-slate-400">${idx + 1}</td>
+          <td class="py-3 px-3 font-bold text-white"><button type="button" data-player-name="${escapeHtml(p.name)}" class="player-link hover:text-emerald-400 underline decoration-white/20 underline-offset-4 transition text-left">${escapeHtml(p.name)}</button></td>
+          <td class="py-3 px-3 text-right text-slate-300">${p.buyins ?? 0}</td>
+          <td class="py-3 px-3 text-right text-rose-400 font-semibold">${Number(p.hits ?? 0).toFixed(2)}</td>
+          <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(p.totalCost)}</td>
+          <td class="py-3 px-3 text-right font-black text-amber-400">${fmtMoney(p.totalWinnings)}</td>
+          <td class="py-3 px-3 text-right font-semibold ${(p.totalTake || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(p.totalTake)}</td>
+          <td class="py-3 px-3 text-right text-slate-300">${p.rebuys ?? 0}</td>
+          <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(p.rebuysCost)}</td>
+          <td class="py-3 px-3 text-right text-amber-300 font-bold">${p.first ?? 0}</td>
+          <td class="py-3 px-3 text-right text-slate-200">${p.second ?? 0}</td>
+          <td class="py-3 px-3 text-right text-slate-200">${p.third ?? 0}</td>
+          <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(p.buyinsCost)}</td>
         </tr>
       `).join('');
     }
@@ -1391,7 +1534,7 @@
 
     function openPlayerModal(name) {
       const poolRanked = [...state.poolPlayers].sort((a, b) => b.points - a.points);
-      const pokerRanked = [...state.pokerPlayers].sort((a, b) => b.points - a.points);
+      const pokerRanked = [...state.pokerPlayers].sort((a, b) => (b.totalWinnings || 0) - (a.totalWinnings || 0));
       const poolIdx = poolRanked.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
       const pokerIdx = pokerRanked.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
       const pool = poolIdx !== -1 ? poolRanked[poolIdx] : null;
@@ -1421,7 +1564,6 @@
         `;
       }
       if (poker) {
-        const itmPct = poker.events > 0 ? ((poker.cashes / poker.events) * 100).toFixed(1) : '0.0';
         html += `
           <div class="p-4 rounded-xl bg-arena-900 border border-amber-500/30 space-y-2">
             <div class="flex items-center justify-between">
@@ -1429,11 +1571,11 @@
               <span class="text-xs font-black text-white bg-amber-500/20 px-2 py-0.5 rounded">Rank #${pokerIdx + 1}</span>
             </div>
             <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center pt-1">
-              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">Points</div><div class="text-sm font-black text-amber-400">${poker.points}</div></div>
-              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">Wins</div><div class="text-sm font-bold text-white">${poker.wins}/${poker.events}</div></div>
-              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">ITM %</div><div class="text-sm font-bold text-white">${itmPct}%</div></div>
-              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">KOs</div><div class="text-sm font-bold text-rose-400">${poker.knockouts}</div></div>
-              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">Won</div><div class="text-sm font-bold text-emerald-400">$${(poker.winnings || 0).toLocaleString()}</div></div>
+              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">Total Winnings</div><div class="text-sm font-black text-amber-400">${fmtMoney(poker.totalWinnings)}</div></div>
+              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">Total Take</div><div class="text-sm font-bold ${(poker.totalTake || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(poker.totalTake)}</div></div>
+              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">Buy-ins</div><div class="text-sm font-bold text-white">${poker.buyins ?? 0}</div></div>
+              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">Hits</div><div class="text-sm font-bold text-rose-400">${poker.hits ?? 0}</div></div>
+              <div class="p-2 rounded-lg bg-arena-950"><div class="text-[11px] text-slate-400">1st / 2nd / 3rd</div><div class="text-sm font-bold text-white">${poker.first ?? 0} / ${poker.second ?? 0} / ${poker.third ?? 0}</div></div>
             </div>
           </div>
         `;
@@ -1508,15 +1650,15 @@
     function renderPokerChart() {
       const ctx = document.getElementById('pokerChart');
       if (!ctx) return;
-      const top = [...state.pokerPlayers].sort((a, b) => b.points - a.points).slice(0, 8);
+      const top = [...state.pokerPlayers].sort((a, b) => (b.totalWinnings || 0) - (a.totalWinnings || 0)).slice(0, 8);
       if (pokerChartInstance) pokerChartInstance.destroy();
       pokerChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: top.map(p => p.name.split(' ')[0]),
+          labels: top.map(p => p.name),
           datasets: [{
-            label: 'TD Points',
-            data: top.map(p => p.points),
+            label: 'Total Winnings ($)',
+            data: top.map(p => p.totalWinnings || 0),
             backgroundColor: 'rgba(245, 158, 11, 0.78)',
             borderColor: '#f59e0b',
             borderWidth: 1,
@@ -1683,13 +1825,17 @@
       const idxRank = findColIndex(headers, ['rank', 'place', 'finish', 'pos']);
 
       if (importLeague === 'poker') {
-        const idxEvents = findColIndex(headers, ['events', 'buyins', 'games', 'played', 'tournaments']);
-        const idxWins = findColIndex(headers, ['wins', '1st', 'first']);
+        const idxBuyins = findColIndex(headers, ['buyins', 'events', 'games', 'played']);
+        const idxHits = findColIndex(headers, ['hits', 'ko', 'kos', 'knockouts', 'bounties']);
+        const idxTotalCost = findColIndex(headers, ['totalcost', 'cost']);
+        const idxWinAmt = findColIndex(headers, ['totalwinnings', 'winnings', 'payout', 'prize']);
+        const idxTake = findColIndex(headers, ['totaltake', 'take', 'net']);
+        const idxRebuys = findColIndex(headers, ['rebuys']);
+        const idxRebuysCost = findColIndex(headers, ['rebuyscost']);
+        const idx1st = findColIndex(headers, ['1st', 'wins', 'first']);
         const idx2nd = findColIndex(headers, ['2nd', 'second']);
         const idx3rd = findColIndex(headers, ['3rd', 'third']);
-        const idxCashes = findColIndex(headers, ['cashes', 'itm', 'paid']);
-        const idxKOs = findColIndex(headers, ['ko', 'kos', 'knockouts', 'bounties', 'hits']);
-        const idxWinAmt = findColIndex(headers, ['totalwinnings', 'winnings', 'payout', 'prize', 'earnings']);
+        const idxBuyinsCost = findColIndex(headers, ['buyinscost']);
 
         if (mode === 'replace') state.pokerPlayers = [];
 
@@ -1701,46 +1847,43 @@
           if (!name) return;
 
           const rank = idxRank !== -1 ? numVal(row[idxRank]) : rIdx + 1;
-          const payout = idxWinAmt !== -1 ? numVal(row[idxWinAmt]) : 0;
-          const kos = Math.round(idxKOs !== -1 ? numVal(row[idxKOs]) : 0);
           const isSingleEvent = exportType === 'event';
-          const events = isSingleEvent ? 1 : (idxEvents !== -1 ? numVal(row[idxEvents]) : 1);
-          const wins = isSingleEvent ? (rank === 1 ? 1 : 0) : (idxWins !== -1 ? numVal(row[idxWins]) : (rank === 1 ? 1 : 0));
-          const second = idx2nd !== -1 ? numVal(row[idx2nd]) : 0;
-          const third = idx3rd !== -1 ? numVal(row[idx3rd]) : 0;
-          const cashes = isSingleEvent ? (payout > 0 ? 1 : 0) : (idxCashes !== -1 ? numVal(row[idxCashes]) : (idx2nd !== -1 || idx3rd !== -1 ? wins + second + third : (payout > 0 ? 1 : 0)));
-          const pts = idxPts !== -1 ? numVal(row[idxPts]) : (isSingleEvent ? Math.max(10, (parsedImportRows.length - rIdx) * 10) : Math.round(wins * 25 + second * 15 + third * 10 + kos * 2));
+          const buyins = isSingleEvent ? 1 : (idxBuyins !== -1 ? numVal(row[idxBuyins]) : 1);
+          const hits = idxHits !== -1 ? numVal(row[idxHits]) : 0;
+          const totalCost = idxTotalCost !== -1 ? numVal(row[idxTotalCost]) : 0;
+          const totalWinnings = idxWinAmt !== -1 ? numVal(row[idxWinAmt]) : 0;
+          const totalTake = idxTake !== -1 ? numVal(row[idxTake]) : (totalWinnings - totalCost);
+          const rebuys = idxRebuys !== -1 ? numVal(row[idxRebuys]) : 0;
+          const rebuysCost = idxRebuysCost !== -1 ? numVal(row[idxRebuysCost]) : 0;
+          const first = isSingleEvent ? (rank === 1 ? 1 : 0) : (idx1st !== -1 ? numVal(row[idx1st]) : (rank === 1 ? 1 : 0));
+          const second = isSingleEvent ? (rank === 2 ? 1 : 0) : (idx2nd !== -1 ? numVal(row[idx2nd]) : 0);
+          const third = isSingleEvent ? (rank === 3 ? 1 : 0) : (idx3rd !== -1 ? numVal(row[idx3rd]) : 0);
+          const buyinsCost = idxBuyinsCost !== -1 ? numVal(row[idxBuyinsCost]) : 0;
 
-          if (rank === 1 || payout > topPayout) {
+          if (rank === 1 || totalWinnings > topPayout) {
             eventWinner = name;
-            topPayout = payout;
+            topPayout = totalWinnings;
           }
 
           const existing = state.pokerPlayers.find(p => p.name.toLowerCase() === name.toLowerCase());
           if (existing && mode === 'merge') {
-            existing.events += events;
-            existing.wins += wins;
-            existing.cashes += cashes;
-            existing.knockouts += kos;
-            existing.winnings += payout;
-            existing.points += pts;
+            existing.buyins = (existing.buyins || 0) + buyins;
+            existing.hits = (existing.hits || 0) + hits;
+            existing.totalCost = (existing.totalCost || 0) + totalCost;
+            existing.totalWinnings = (existing.totalWinnings || 0) + totalWinnings;
+            existing.totalTake = (existing.totalTake || 0) + totalTake;
+            existing.rebuys = (existing.rebuys || 0) + rebuys;
+            existing.rebuysCost = (existing.rebuysCost || 0) + rebuysCost;
+            existing.first = (existing.first || 0) + first;
+            existing.second = (existing.second || 0) + second;
+            existing.third = (existing.third || 0) + third;
+            existing.buyinsCost = (existing.buyinsCost || 0) + buyinsCost;
           } else if (existing && mode === 'replace') {
-            existing.events = events;
-            existing.wins = wins;
-            existing.cashes = cashes;
-            existing.knockouts = kos;
-            existing.winnings = payout;
-            existing.points = pts;
+            Object.assign(existing, { buyins, hits, totalCost, totalWinnings, totalTake, rebuys, rebuysCost, first, second, third, buyinsCost });
           } else {
             state.pokerPlayers.push({
               id: 'k_' + Date.now() + '_' + rIdx,
-              name,
-              events,
-              wins,
-              cashes,
-              knockouts: kos,
-              winnings: payout,
-              points: pts
+              name, buyins, hits, totalCost, totalWinnings, totalTake, rebuys, rebuysCost, first, second, third, buyinsCost
             });
           }
         });
@@ -1869,8 +2012,8 @@
         exportTableToCsv('pool_league_standings.csv', ['Rank', 'Player', 'Team', 'Division', 'MP', 'W', 'L', 'Win%', 'Racks', 'B&R', 'Points'], rows);
       });
       document.getElementById('exportPokerCsvBtn').addEventListener('click', () => {
-        const rows = getFilteredPokerPlayers().map((p, i) => [i + 1, p.name, p.events, p.wins, p.cashes, p.itmPct.toFixed(1) + '%', p.knockouts, p.winnings, p.points]);
-        exportTableToCsv('poker_league_standings.csv', ['Rank', 'Player', 'Events', 'Wins', 'Cashes', 'ITM%', 'KOs', 'Winnings', 'Points'], rows);
+        const rows = getFilteredPokerPlayers().map(p => [p.name, p.buyins, p.hits, p.totalCost, p.totalWinnings, p.totalTake, p.rebuys, p.rebuysCost, p.first, p.second, p.third, p.buyinsCost]);
+        exportTableToCsv('poker_league_standings.csv', ['Name', 'Buy-ins', 'Hits', 'Total Cost', 'Total Winnings', 'Total Take', 'Rebuys', 'Rebuys Cost', '1st', '2nd', '3rd', 'Buy-ins Cost'], rows);
       });
 
       setImportLeague('poker');
