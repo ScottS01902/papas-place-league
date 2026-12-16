@@ -1,7 +1,9 @@
 FROM node:20-alpine
 WORKDIR /app
-COPY papas_place_league.zip ./
-RUN unzip -q papas_place_league.zip && cp -r papas_place_league/. . && rm -rf papas_place_league papas_place_league.zip
+COPY package*.json ./
 RUN npm install --omit=dev
+COPY server.js ./
+RUN mkdir -p public
+COPY index.html ./public/index.html
 EXPOSE 3000
 CMD ["npm", "start"]
