@@ -1332,7 +1332,9 @@
         topPool ? `🎱 POOL LEADER: ${topPool.name} (${topPool.points} pts, ${topPool.wins}-${topPool.losses})` : '',
         topPoker ? `♠ POKER LEADER: ${topPoker.name} ($${(topPoker.totalWinnings || 0).toLocaleString()} won, ${topPoker.first || 0} wins)` : '',
         lastEvent ? `🏆 LATEST POKER RESULT: ${lastEvent.winner} won ${lastEvent.name} (${lastEvent.payout})` : '',
-        `📅 NEXT MATCHUPS: Pool Tuesdays 7:00 PM • Poker Thursdays 7:30 PM`
+        ...(state.schedule && state.schedule.length
+          ? [`📅 NEXT: ${state.schedule.slice(0, 2).map(ev => `${ev.league}: ${ev.title} (${ev.date})`).join(' • ')}`]
+          : [])
       ].filter(Boolean).join('   •   ');
       const el = document.getElementById('liveTicker');
       el.textContent = `${items}   •   ${items}`;
