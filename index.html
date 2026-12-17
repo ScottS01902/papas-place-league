@@ -734,7 +734,18 @@
             Add to Gallery
           </button>
         </div>
-        <div id="settingsMediaList" class="space-y-2 pt-2"></div>
+        <div id="settingsMediaList" class="pt-3 border-t border-white/10">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label for="settingsMediaDropdown" id="settingsMediaCount" class="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">Saved Media (0):</label>
+            <select id="settingsMediaDropdown" class="flex-1 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="">No photos or videos saved yet</option>
+            </select>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="settingsViewMediaBtn" type="button" class="px-3 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-emerald-400 transition">View</button>
+              <button id="settingsRemoveMediaBtn" type="button" class="px-3 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-rose-400 transition">Remove</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Site Settings & Schedule Editor -->
@@ -1831,27 +1842,23 @@
         }
       }
 
-      const manageEl = document.getElementById('settingsMediaList');
-      if (manageEl) {
-        manageEl.innerHTML = items.map((item, idx) => `
-          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-arena-900 border border-white/10 text-xs">
-            <div class="min-w-0 truncate">
-              <span class="font-bold ${item.type === 'video' ? 'text-amber-400' : 'text-emerald-400'} mr-2">[${item.type === 'video' ? 'Video' : 'Photo'}]</span>
-              <span class="text-white font-semibold">${escapeHtml(item.title)}</span>
-              <span class="text-slate-400 ml-2">${escapeHtml(item.date || '')}</span>
-            </div>
-            <button type="button" data-del-media="${idx}" class="text-rose-400 hover:text-rose-300 font-bold shrink-0 px-2 py-1">Remove</button>
-          </div>
-        `).join('');
-        manageEl.querySelectorAll('[data-del-media]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const i = parseInt(btn.dataset.delMedia, 10);
-            state.mediaGallery.splice(i, 1);
-            saveState(true);
-            renderAll();
-            showToast('Gallery item removed.');
-          });
-        });
+      const manageCount = document.getElementById('settingsMediaCount');
+      const manageDd = document.getElementById('settingsMediaDropdown');
+      const viewBtn = document.getElementById('settingsViewMediaBtn');
+      const remBtn = document.getElementById('settingsRemoveMediaBtn');
+      if (manageCount) manageCount.textContent = `Saved Media (${items.length}):`;
+      if (manageDd) {
+        if (!items.length) {
+          manageDd.innerHTML = '<option value="">No photos or videos saved yet</option>';
+          manageDd.disabled = true;
+          if (viewBtn) viewBtn.disabled = true;
+          if (remBtn) remBtn.disabled = true;
+        } else {
+          manageDd.disabled = false;
+          if (viewBtn) viewBtn.disabled = false;
+          if (remBtn) remBtn.disabled = false;
+          manageDd.innerHTML = items.map((item, idx) => `<option value="${idx}">[${item.type === 'video' ? 'Video' : 'Photo'}] ${escapeHtml(item.title)}${item.date ? ' — ' + escapeHtml(item.date) : ''}</option>`).join('');
+        }
       }
     }
 
@@ -2849,6 +2856,18 @@
         saveState(true);
         renderAll();
         showToast('Tourney report removed.');
+      });
+      document.getElementById('settingsViewMediaBtn').addEventListener('click', () => {
+        const idx = parseInt(document.getElementById('settingsMediaDropdown').value, 10);
+        if (!Number.isNaN(idx)) openMediaModal(idx);
+      });
+      document.getElementById('settingsRemoveMediaBtn').addEventListener('click', () => {
+        const idx = parseInt(document.getElementById('settingsMediaDropdown').value, 10);
+        if (Number.isNaN(idx) || !(state.mediaGallery || [])[idx]) return;
+        state.mediaGallery.splice(idx, 1);
+        saveState(true);
+        renderAll();
+        showToast('Gallery item removed.');
       });
 
       document.getElementById('openSelectedReportFullBtn').addEventListener('click', () => {
