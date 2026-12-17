@@ -512,6 +512,34 @@
 
     <!-- TAB: TD STATS UPLOAD -->
     <section id="tab-upload" class="tab-section hidden space-y-6">
+      <!-- Admin Lock Screen -->
+      <div id="uploadLockScreen" class="glass-card rounded-2xl p-8 sm:p-10 max-w-md mx-auto text-center space-y-4 my-6 border border-white/10">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Admin Only</span>
+          <h2 class="text-xl font-black text-white mt-1">TD Stats Upload Locked</h2>
+          <p class="text-xs text-slate-400 mt-1.5">Enter your Admin PIN to upload stats, add reports or photos, or edit league settings.</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="adminPinInput" type="password" inputmode="numeric" placeholder="Enter Admin PIN" class="flex-1 px-3.5 py-2.5 rounded-xl bg-arena-900 border border-white/15 text-sm text-white text-center tracking-widest focus:outline-none focus:border-amber-500" />
+          <button id="unlockAdminBtn" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shrink-0">
+            Unlock
+          </button>
+        </div>
+        <p id="adminPinError" class="hidden text-xs text-rose-400 font-semibold">Incorrect Admin PIN. Please try again.</p>
+      </div>
+
+      <!-- Unlocked Admin Content -->
+      <div id="uploadUnlockedContent" class="hidden space-y-6">
+        <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
+          <span class="text-emerald-300 font-semibold flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            Admin Mode Unlocked — Changes publish live
+          </span>
+          <button id="lockAdminBtn" type="button" class="text-slate-300 hover:text-white font-bold underline">Lock Panel</button>
+        </div>
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span class="text-xs font-bold uppercase tracking-widest text-amber-400">The Tournament Director Integration</span>
@@ -836,6 +864,7 @@
             </button>
           </div>
         </div>
+      </div>
       </div>
     </section>
 
@@ -1404,7 +1433,7 @@
       let pin = '';
       try { pin = sessionStorage.getItem('papas_admin_pin') || ''; } catch (e) {}
       if (!pin) {
-        pin = window.prompt('Enter Admin PIN to publish changes online (default: 2004):') || '';
+        pin = window.prompt('Enter Admin PIN to publish changes online:') || '';
         if (!pin) return;
       }
       try {
@@ -1418,7 +1447,11 @@
           showToast('Published live to Papa\'s Place server!');
         } else if (res.status === 401) {
           try { sessionStorage.removeItem('papas_admin_pin'); } catch (e) {}
-          showToast('Invalid Admin PIN — saved locally only.');
+          const lockEl = document.getElementById('uploadLockScreen');
+          const contentEl = document.getElementById('uploadUnlockedContent');
+          if (lockEl) lockEl.classList.remove('hidden');
+          if (contentEl) contentEl.classList.add('hidden');
+          showToast('Invalid Admin PIN — changes were not published.');
         }
       } catch (e) {}
     }
@@ -2865,6 +2898,58 @@
       document.getElementById('playerModal').addEventListener('click', (e) => {
         if (e.target.id === 'playerModal') document.getElementById('playerModal').classList.add('hidden');
       });
+
+      function setAdminUnlocked(unlocked) {
+        const lockEl = document.getElementById('uploadLockScreen');
+        const contentEl = document.getElementById('uploadUnlockedContent');
+        if (lockEl) lockEl.classList.toggle('hidden', unlocked);
+        if (contentEl) contentEl.classList.toggle('hidden', !unlocked);
+      }
+
+      async function tryUnlockAdmin() {
+        const input = document.getElementById('adminPinInput');
+        const errEl = document.getElementById('adminPinError');
+        const pin = (input.value || '').trim();
+        if (!pin) return;
+        errEl.classList.add('hidden');
+        try {
+          const res = await fetch('/api/verify-pin', {
+            method: 'POST',
+            headers: { 'x-admin-pin': pin }
+          });
+          if (res.ok) {
+            try { sessionStorage.setItem('papas_admin_pin', pin); } catch (e) {}
+            input.value = '';
+            setAdminUnlocked(true);
+            showToast('Admin panel unlocked!');
+          } else {
+            errEl.textContent = 'Incorrect Admin PIN. Please try again.';
+            errEl.classList.remove('hidden');
+          }
+        } catch (e) {
+          // Offline/preview fallback when no backend server is running
+          try { sessionStorage.setItem('papas_admin_pin', pin); } catch (err) {}
+          input.value = '';
+          setAdminUnlocked(true);
+        }
+      }
+
+      document.getElementById('unlockAdminBtn').addEventListener('click', tryUnlockAdmin);
+      document.getElementById('adminPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') tryUnlockAdmin();
+      });
+      document.getElementById('lockAdminBtn').addEventListener('click', () => {
+        try { sessionStorage.removeItem('papas_admin_pin'); } catch (e) {}
+        setAdminUnlocked(false);
+        showToast('Admin panel locked.');
+      });
+
+      try {
+        if (sessionStorage.getItem('papas_admin_pin')) setAdminUnlocked(true);
+        else setAdminUnlocked(false);
+      } catch (e) {
+        setAdminUnlocked(false);
+      }
 
       renderAll();
       syncFromServer();

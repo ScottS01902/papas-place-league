@@ -70,6 +70,14 @@ async function writeLeagueData(payload) {
   fs.renameSync(tmp, DATA_FILE);
 }
 
+app.post('/api/verify-pin', (req, res) => {
+  const pin = req.headers['x-admin-pin'] || (req.body && req.body.pin) || '';
+  if (pin !== ADMIN_PIN) {
+    return res.status(401).json({ ok: false, error: 'Invalid Admin PIN.' });
+  }
+  res.json({ ok: true });
+});
+
 app.get('/api/league', async (req, res) => {
   const data = await readLeagueData();
   if (!data) return res.status(404).json({ error: 'No saved league data yet.' });
