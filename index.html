@@ -109,6 +109,7 @@
         <button data-tab="pool" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Pool League</button>
         <button data-tab="poker" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Poker League</button>
         <button data-tab="schedule" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Schedule &amp; Rules</button>
+        <button data-tab="gallery" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Gallery</button>
         <button data-tab="upload" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5">
           <i data-lucide="upload-cloud" class="w-4 h-4"></i>
           TD Stats Upload
@@ -127,6 +128,7 @@
       <button data-tab="pool" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Pool League</button>
       <button data-tab="poker" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Poker League</button>
       <button data-tab="schedule" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Schedule &amp; Rules</button>
+      <button data-tab="gallery" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Gallery</button>
       <button data-tab="upload" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-2">
         <i data-lucide="upload-cloud" class="w-4 h-4"></i>
         TD Stats Upload
@@ -458,6 +460,22 @@
       </div>
     </section>
 
+    <!-- TAB: GALLERY -->
+    <section id="tab-gallery" class="tab-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Tournament Nights</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Photos &amp; Videos Gallery</h2>
+          <p class="text-sm text-slate-400 mt-1">Highlights, final table shots, and clips from Papa's Place pool and poker nights.</p>
+        </div>
+        <button type="button" data-goto="upload" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition flex items-center gap-1.5 w-fit">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          + Add Photos / Videos
+        </button>
+      </div>
+      <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
     <!-- TAB: TD STATS UPLOAD -->
     <section id="tab-upload" class="tab-section hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -614,6 +632,38 @@
         <div id="settingsReportsList" class="space-y-2 pt-2"></div>
       </div>
 
+      <!-- Add Photos & Videos from Tournament Nights -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Media Gallery</span>
+          <h3 class="text-lg font-bold text-white">Add Tournament Night Photos &amp; Videos</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Upload photos directly from your phone or laptop (auto-compressed), or paste a YouTube, Vimeo, or direct video link.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="newMediaTitle" type="text" placeholder="Caption (e.g. Final Table All-In!)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <input id="newMediaDate" type="text" placeholder="Event / Date (e.g. Dec 18, 2026)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <select id="newMediaType" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500">
+            <option value="photo">Photo</option>
+            <option value="video">Video (YouTube / Vimeo / MP4 link)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="newMediaUrl" type="url" placeholder="Paste photo URL or YouTube/Vimeo/MP4 video link" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <label id="newMediaFileWrap" class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-bold text-emerald-300 cursor-pointer transition">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+            <span id="newMediaFileLabel">Upload Photo from Device</span>
+            <input id="newMediaFile" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <p id="newMediaStatus" class="text-[11px] text-slate-400">Photos resize automatically for fast loading in Upstash. For videos, paste a YouTube, Vimeo, or MP4 link.</p>
+          <button id="saveMediaItemBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition shrink-0">
+            Add to Gallery
+          </button>
+        </div>
+        <div id="settingsMediaList" class="space-y-2 pt-2"></div>
+      </div>
+
       <!-- Site Settings & Schedule Editor -->
       <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -756,6 +806,22 @@
     </section>
 
   </main>
+
+  <!-- Gallery Lightbox Modal -->
+  <div id="mediaModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-card rounded-2xl max-w-4xl w-full overflow-hidden border border-white/15 shadow-2xl">
+      <div class="flex items-center justify-between gap-4 px-5 py-3 border-b border-white/10 bg-arena-900">
+        <div class="min-w-0">
+          <h3 id="mediaModalTitle" class="text-base font-black text-white truncate"></h3>
+          <p id="mediaModalDate" class="text-xs text-slate-400 truncate"></p>
+        </div>
+        <button id="closeMediaModalBtn" type="button" class="p-1.5 rounded-lg bg-arena-800 hover:bg-arena-700 text-slate-300 shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="mediaModalBody" class="bg-black flex items-center justify-center max-h-[78vh] overflow-auto"></div>
+    </div>
+  </div>
 
   <!-- Tournament Report Viewer Modal -->
   <div id="reportModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
@@ -1221,6 +1287,7 @@
       archive: [],
       externalLinks: [],
       tourneyReports: [],
+      mediaGallery: [],
       siteSettings: {
         seasonBadge: 'Season 12 Live',
         heroPill: '2026 Winter-Spring Championship',
@@ -1246,6 +1313,7 @@
     let defaultHeroSrc = '';
     let pendingHeroImage = null;
     let pendingReportFile = null;
+    let pendingMediaPhoto = null;
     let poolSort = { key: 'points', dir: 'desc' };
     let pokerSort = { key: 'totalWinnings', dir: 'desc' };
     let poolChartInstance = null;
@@ -1266,6 +1334,7 @@
             if (!Array.isArray(parsed.archive)) parsed.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
+            if (!Array.isArray(parsed.mediaGallery)) parsed.mediaGallery = [];
             return parsed;
           }
         }
@@ -1283,6 +1352,7 @@
             if (!Array.isArray(remote.archive)) remote.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
+            if (!Array.isArray(remote.mediaGallery)) remote.mediaGallery = [];
             state = remote;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             renderAll();
@@ -1442,6 +1512,7 @@
       renderArchive();
       renderExternalLinks();
       renderTourneyReports();
+      renderGallery();
       if (activeTab === 'pool') renderPoolChart();
       if (activeTab === 'poker') renderPokerChart();
       if (window.lucide) lucide.createIcons();
@@ -1636,6 +1707,93 @@
           <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ev.date)} • ${ev.entries} Entries</div>
         </div>
       `).join('');
+    }
+
+    function toVideoEmbedUrl(url) {
+      const u = String(url || '').trim();
+      let m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+      if (m) return `https://www.youtube.com/embed/${m[1]}`;
+      m = u.match(/vimeo\.com\/(\d+)/);
+      if (m) return `https://player.vimeo.com/video/${m[1]}`;
+      return '';
+    }
+
+    function renderGallery() {
+      const items = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+      const grid = document.getElementById('galleryGrid');
+      if (grid) {
+        if (!items.length) {
+          grid.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center col-span-full text-slate-400 text-sm">No photos or videos yet. Add your first tournament night highlight under <strong class="text-white">TD Stats Upload</strong>!</div>';
+        } else {
+          grid.innerHTML = items.map((item, idx) => {
+            const isVideo = item.type === 'video';
+            const thumb = isVideo
+              ? `<div class="h-48 bg-arena-900 flex flex-col items-center justify-center gap-2 text-amber-400 border-b border-white/10">
+                   <i data-lucide="play-circle" class="w-12 h-12"></i>
+                   <span class="text-xs font-bold uppercase tracking-wider">Watch Video</span>
+                 </div>`
+              : `<img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" class="w-full h-48 object-cover border-b border-white/10" />`;
+            return `
+              <button type="button" data-open-media="${idx}" class="text-left glass-card rounded-2xl overflow-hidden hover:border-amber-500/40 transition group">
+                ${thumb}
+                <div class="p-4">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isVideo ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">${isVideo ? 'Video' : 'Photo'}</span>
+                    <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
+                  </div>
+                  <div class="text-sm font-bold text-white group-hover:text-amber-300 transition truncate">${escapeHtml(item.title)}</div>
+                </div>
+              </button>
+            `;
+          }).join('');
+          grid.querySelectorAll('[data-open-media]').forEach(btn => {
+            btn.addEventListener('click', () => openMediaModal(parseInt(btn.dataset.openMedia, 10)));
+          });
+        }
+      }
+
+      const manageEl = document.getElementById('settingsMediaList');
+      if (manageEl) {
+        manageEl.innerHTML = items.map((item, idx) => `
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-arena-900 border border-white/10 text-xs">
+            <div class="min-w-0 truncate">
+              <span class="font-bold ${item.type === 'video' ? 'text-amber-400' : 'text-emerald-400'} mr-2">[${item.type === 'video' ? 'Video' : 'Photo'}]</span>
+              <span class="text-white font-semibold">${escapeHtml(item.title)}</span>
+              <span class="text-slate-400 ml-2">${escapeHtml(item.date || '')}</span>
+            </div>
+            <button type="button" data-del-media="${idx}" class="text-rose-400 hover:text-rose-300 font-bold shrink-0 px-2 py-1">Remove</button>
+          </div>
+        `).join('');
+        manageEl.querySelectorAll('[data-del-media]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const i = parseInt(btn.dataset.delMedia, 10);
+            state.mediaGallery.splice(i, 1);
+            saveState(true);
+            renderAll();
+            showToast('Gallery item removed.');
+          });
+        });
+      }
+    }
+
+    function openMediaModal(idx) {
+      const item = (state.mediaGallery || [])[idx];
+      if (!item) return;
+      document.getElementById('mediaModalTitle').textContent = item.title || 'Highlight';
+      document.getElementById('mediaModalDate').textContent = item.date || '';
+      const body = document.getElementById('mediaModalBody');
+      if (item.type === 'video') {
+        const embed = toVideoEmbedUrl(item.src);
+        if (embed) {
+          body.innerHTML = `<iframe src="${escapeHtml(embed)}" class="w-full aspect-video border-0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        } else {
+          body.innerHTML = `<video src="${escapeHtml(item.src)}" controls class="w-full max-h-[75vh]"></video>`;
+        }
+      } else {
+        body.innerHTML = `<img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" class="max-w-full max-h-[75vh] object-contain" />`;
+      }
+      document.getElementById('mediaModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
     }
 
     function renderTourneyReports() {
@@ -2444,6 +2602,69 @@
           });
           renderArchive();
         });
+      });
+
+      document.getElementById('newMediaType').addEventListener('change', (e) => {
+        document.getElementById('newMediaFileWrap').classList.toggle('hidden', e.target.value === 'video');
+      });
+
+      document.getElementById('newMediaFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1200;
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            pendingMediaPhoto = canvas.toDataURL('image/jpeg', 0.8);
+            document.getElementById('newMediaFileLabel').textContent = file.name.slice(0, 22);
+            document.getElementById('newMediaUrl').value = '';
+            document.getElementById('newMediaStatus').textContent = `Photo ready: ${file.name} — click Add to Gallery.`;
+          };
+          img.onerror = () => showToast('Could not read that photo.');
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('saveMediaItemBtn').addEventListener('click', () => {
+        const type = document.getElementById('newMediaType').value;
+        const title = document.getElementById('newMediaTitle').value.trim() || (type === 'video' ? 'Tournament Night Video' : 'Tournament Night Photo');
+        const date = document.getElementById('newMediaDate').value.trim() || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const rawUrl = document.getElementById('newMediaUrl').value.trim();
+        const src = type === 'photo' ? (pendingMediaPhoto || safeExternalUrl(rawUrl)) : safeExternalUrl(rawUrl);
+        if (!src) {
+          showToast(type === 'video' ? 'Please paste a YouTube, Vimeo, or MP4 video link.' : 'Please upload a photo or paste an image URL.');
+          return;
+        }
+        state.mediaGallery = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+        state.mediaGallery.unshift({ id: 'med_' + Date.now(), type, title, date, src });
+        pendingMediaPhoto = null;
+        document.getElementById('newMediaTitle').value = '';
+        document.getElementById('newMediaDate').value = '';
+        document.getElementById('newMediaUrl').value = '';
+        document.getElementById('newMediaFileLabel').textContent = 'Upload Photo from Device';
+        document.getElementById('newMediaStatus').textContent = 'Photos resize automatically for fast loading in Upstash. For videos, paste a YouTube, Vimeo, or MP4 link.';
+        saveState(true);
+        renderAll();
+        showToast('Added to Gallery!');
+      });
+
+      document.getElementById('closeMediaModalBtn').addEventListener('click', () => {
+        document.getElementById('mediaModal').classList.add('hidden');
+        document.getElementById('mediaModalBody').innerHTML = '';
+      });
+      document.getElementById('mediaModal').addEventListener('click', (e) => {
+        if (e.target.id === 'mediaModal') {
+          document.getElementById('mediaModal').classList.add('hidden');
+          document.getElementById('mediaModalBody').innerHTML = '';
+        }
       });
 
       document.getElementById('newReportFile').addEventListener('change', (e) => {

@@ -81,7 +81,7 @@ app.post('/api/league', async (req, res) => {
   if (pin !== ADMIN_PIN) {
     return res.status(401).json({ error: 'Invalid Admin PIN.' });
   }
-  const { poolPlayers, pokerPlayers, recentPokerEvents, schedule, siteSettings, archive, externalLinks, tourneyReports } = req.body || {};
+  const { poolPlayers, pokerPlayers, recentPokerEvents, schedule, siteSettings, archive, externalLinks, tourneyReports, mediaGallery } = req.body || {};
   if (!Array.isArray(poolPlayers) || !Array.isArray(pokerPlayers)) {
     return res.status(400).json({ error: 'Invalid league payload.' });
   }
@@ -93,6 +93,7 @@ app.post('/api/league', async (req, res) => {
     archive: Array.isArray(archive) ? archive : [],
     externalLinks: Array.isArray(externalLinks) ? externalLinks : [],
     tourneyReports: Array.isArray(tourneyReports) ? tourneyReports : [],
+    mediaGallery: Array.isArray(mediaGallery) ? mediaGallery : [],
     siteSettings: siteSettings && typeof siteSettings === 'object' ? siteSettings : {},
     updatedAt: new Date().toISOString()
   };
