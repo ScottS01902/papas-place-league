@@ -691,7 +691,18 @@
             Save Report to Site
           </button>
         </div>
-        <div id="settingsReportsList" class="space-y-2 pt-2"></div>
+        <div id="settingsReportsList" class="pt-3 border-t border-white/10">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label for="settingsReportsDropdown" id="settingsReportsCount" class="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">Saved Reports (0):</label>
+            <select id="settingsReportsDropdown" class="flex-1 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500">
+              <option value="">No reports saved yet</option>
+            </select>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="settingsViewReportBtn" type="button" class="px-3 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-emerald-400 transition">View</button>
+              <button id="settingsRemoveReportBtn" type="button" class="px-3 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-rose-400 transition">Remove</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Add Photos & Videos from Tournament Nights -->
@@ -1937,32 +1948,23 @@
         }
       }
 
-      const manageEl = document.getElementById('settingsReportsList');
-      if (manageEl) {
-        manageEl.innerHTML = reports.map((r, idx) => `
-          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-arena-900 border border-white/10 text-xs">
-            <div class="min-w-0 truncate">
-              <span class="font-bold text-amber-400 mr-2">${escapeHtml(r.title)}</span>
-              <span class="text-slate-400">${escapeHtml(r.date || '')} • ${escapeHtml(r.filename || '')}</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" data-view-report="${idx}" class="text-emerald-400 hover:text-emerald-300 font-bold px-2 py-1">View</button>
-              <button type="button" data-del-report="${idx}" class="text-rose-400 hover:text-rose-300 font-bold px-2 py-1">Remove</button>
-            </div>
-          </div>
-        `).join('');
-        manageEl.querySelectorAll('[data-view-report]').forEach(btn => {
-          btn.addEventListener('click', () => openReportModal(parseInt(btn.dataset.viewReport, 10)));
-        });
-        manageEl.querySelectorAll('[data-del-report]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const i = parseInt(btn.dataset.delReport, 10);
-            state.tourneyReports.splice(i, 1);
-            saveState(true);
-            renderAll();
-            showToast('Tourney report removed.');
-          });
-        });
+      const manageCount = document.getElementById('settingsReportsCount');
+      const manageDd = document.getElementById('settingsReportsDropdown');
+      const viewBtn = document.getElementById('settingsViewReportBtn');
+      const remBtn = document.getElementById('settingsRemoveReportBtn');
+      if (manageCount) manageCount.textContent = `Saved Reports (${reports.length}):`;
+      if (manageDd) {
+        if (!reports.length) {
+          manageDd.innerHTML = '<option value="">No reports saved yet</option>';
+          manageDd.disabled = true;
+          if (viewBtn) viewBtn.disabled = true;
+          if (remBtn) remBtn.disabled = true;
+        } else {
+          manageDd.disabled = false;
+          if (viewBtn) viewBtn.disabled = false;
+          if (remBtn) remBtn.disabled = false;
+          manageDd.innerHTML = reports.map((r, idx) => `<option value="${idx}">${escapeHtml(r.title)}${r.date ? ' — ' + escapeHtml(r.date) : ''}</option>`).join('');
+        }
       }
     }
 
@@ -2836,6 +2838,19 @@
           renderTourneyReports();
         }
       });
+      document.getElementById('settingsViewReportBtn').addEventListener('click', () => {
+        const idx = parseInt(document.getElementById('settingsReportsDropdown').value, 10);
+        if (!Number.isNaN(idx)) openReportModal(idx);
+      });
+      document.getElementById('settingsRemoveReportBtn').addEventListener('click', () => {
+        const idx = parseInt(document.getElementById('settingsReportsDropdown').value, 10);
+        if (Number.isNaN(idx) || !(state.tourneyReports || [])[idx]) return;
+        state.tourneyReports.splice(idx, 1);
+        saveState(true);
+        renderAll();
+        showToast('Tourney report removed.');
+      });
+
       document.getElementById('openSelectedReportFullBtn').addEventListener('click', () => {
         if ((state.tourneyReports || []).length) openReportModal(selectedReportIdx);
       });
