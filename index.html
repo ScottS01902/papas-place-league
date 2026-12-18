@@ -60,7 +60,7 @@
     }
     .ticker-move {
       display: inline-block;
-      animation: ticker 32s linear infinite;
+      animation: ticker 50s linear infinite;
     }
     .ticker-wrap:hover .ticker-move {
       animation-play-state: paused;
@@ -854,6 +854,11 @@
             <textarea id="setChampText" rows="2" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-white focus:outline-none focus:border-emerald-500"></textarea>
           </div>
           <div class="md:col-span-2">
+            <label for="setLastTourneySummary" class="block text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1">Last Poker Tournament Winners &amp; Winnings (Top Ticker)</label>
+            <input id="setLastTourneySummary" type="text" placeholder="e.g. Dec 4 NLH: 1st Mike B ($240), 2nd Greg O ($140), 3rd Rob W ($80)" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Displays in the scrolling top ticker alongside the current month's schedule.</p>
+          </div>
+          <div class="md:col-span-2">
             <label for="setAppleMusicUrl" class="block text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1">Apple Music Playlist Link (Overview Player)</label>
             <input id="setAppleMusicUrl" type="url" placeholder="https://music.apple.com/us/playlist/... (leave blank to hide player)" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
             <p class="text-[11px] text-slate-400 mt-1">Paste any Apple Music playlist share link—collaborative invite parameters are automatically stripped so visitors can listen without editing your playlist.</p>
@@ -1415,7 +1420,8 @@
         pokerStructure: 'Buy-In: $40 + $10 Bounty (optional 1 rebuy). Starting Stack: 15,000 chips. Blinds: 20-min levels (25/50 -> 50/100 -> 100/200). Payouts: Top 20% of field.',
         champTitle: 'Season Championship Qualification',
         champText: 'Top 16 players in each division qualify for the Season 12 Championship Finale. Dual-threat players competing in both leagues earn a Combined MVP Leaderboard bonus.',
-        appleMusicUrl: 'https://embed.music.apple.com/us/playlist/pl.u-Z2G1Tz8zKlY'
+        appleMusicUrl: 'https://embed.music.apple.com/us/playlist/pl.u-Z2G1Tz8zKlY',
+        lastTourneySummary: ''
       }
     };
 
@@ -1596,6 +1602,8 @@
       document.getElementById('setPokerStructure').value = cfg.pokerStructure || '';
       document.getElementById('setChampTitle').value = cfg.champTitle;
       document.getElementById('setChampText').value = cfg.champText;
+      const tourneySumInput = document.getElementById('setLastTourneySummary');
+      if (tourneySumInput) tourneySumInput.value = cfg.lastTourneySummary || '';
 
       const rawMusicUrl = cfg.appleMusicUrl === undefined ? DEFAULT_DATA.siteSettings.appleMusicUrl : cfg.appleMusicUrl;
       const musicEmbedUrl = normalizeAppleMusicEmbedUrl(rawMusicUrl);
@@ -1654,20 +1662,108 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function generateRecurringScheduleForMonth(year, monthIndex) {
+      const pokerAnchor = new Date(2026, 11, 18); // Fri Dec 18, 2026 (Poker)
+      const tuesdayAnchor = new Date(2026, 11, 22); // Tue Dec 22, 2026 (Pool)
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const msPerDay = 86400000;
+      const out = [];
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dt = new Date(year, monthIndex, day);
+        const dow = dt.getDay();
+        const isXmas = (year === 2026 && monthIndex === 11 && day === 25);
+
+        // Fridays: Poker every other week from Dec 18, 2026; Pool on opposite Fridays; skip Dec 25, 2026
+        if (dow === 5 && dt >= pokerAnchor) {
+          const diffDays = Math.round((dt - pokerAnchor) / msPerDay);
+          const weekIdx = Math.floor(diffDays / 7);
+          const shortDate = `${shortDays[dow]}, ${monthNames[monthIndex]} ${day}`;
+          if (isXmas) {
+            out.push({
+              dateObj: dt,
+              league: 'Holiday',
+              title: "🎄 Merry Christmas from Papa's Place!",
+              date: shortDate,
+              shortLabel: `${monthNames[monthIndex]} ${day} Holiday (Closed)`,
+              location: "No league night — enjoy the holiday! Back Tuesday, Dec 29.",
+              badge: 'Holiday Break'
+            });
+          } else if (weekIdx % 2 === 0) {
+            out.push({
+              dateObj: dt,
+              league: 'Poker',
+              title: "Texas Hold'em Poker",
+              date: shortDate,
+              shortLabel: `${shortDays[dow]} ${monthNames[monthIndex]} ${day} Poker`,
+              location: "Papa's Place",
+              badge: 'Bi-Weekly Poker'
+            });
+          } else {
+            out.push({
+              dateObj: dt,
+              league: 'Pool',
+              title: 'Friday Pool Night',
+              date: shortDate,
+              shortLabel: `${shortDays[dow]} ${monthNames[monthIndex]} ${day} Pool`,
+              location: "Papa's Place",
+              badge: 'Opposite Friday'
+            });
+          }
+        }
+
+        // Tuesdays: Pool every week starting Dec 22, 2026
+        if (dow === 2 && dt >= tuesdayAnchor) {
+          const shortDate = `${shortDays[dow]}, ${monthNames[monthIndex]} ${day} • 6:00 PM`;
+          out.push({
+            dateObj: dt,
+            league: 'Pool',
+            title: 'Tuesday Pool Night',
+            date: shortDate,
+            shortLabel: `${shortDays[dow]} ${monthNames[monthIndex]} ${day} Pool`,
+            location: "Papa's Place",
+            badge: 'Weekly Pool'
+          });
+        }
+      }
+      return out;
+    }
+
+    function getCurrentMonthSchedule() {
+      const now = new Date();
+      return generateRecurringScheduleForMonth(now.getFullYear(), now.getMonth());
+    }
+
     function renderTicker() {
-      const topPool = [...state.poolPlayers].sort((a, b) => b.points - a.points)[0];
-      const topPoker = [...state.pokerPlayers].sort((a, b) => (b.totalWinnings || 0) - (a.totalWinnings || 0))[0];
-      const lastEvent = state.recentPokerEvents[0];
-      const items = [
-        topPool ? `🎱 POOL LEADER: ${topPool.name} (${topPool.points} pts, ${topPool.wins}-${topPool.losses})` : '',
-        topPoker ? `♠ POKER LEADER: ${topPoker.name} ($${(topPoker.totalWinnings || 0).toLocaleString()} won, ${topPoker.first || 0} wins)` : '',
-        lastEvent ? `🏆 LATEST POKER RESULT: ${lastEvent.winner} won ${lastEvent.name} (${lastEvent.payout})` : '',
-        ...(state.schedule && state.schedule.length
-          ? [`📅 NEXT: ${state.schedule.slice(0, 2).map(ev => `${ev.league}: ${ev.title} (${ev.date})`).join(' • ')}`]
-          : [])
-      ].filter(Boolean).join('   •   ');
+      const now = new Date();
+      const fullMonths = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+      const monthEvents = getCurrentMonthSchedule();
+      const lastEvent = state.recentPokerEvents && state.recentPokerEvents[0];
+      const manualSummary = state.siteSettings && state.siteSettings.lastTourneySummary ? state.siteSettings.lastTourneySummary.trim() : '';
+
+      const items = [];
+      // Christmas holiday ticker message (active through Dec 25, 2026)
+      if (now.getFullYear() === 2026 && now.getMonth() === 11 && now.getDate() <= 25) {
+        items.push("🎄 MERRY CHRISTMAS FROM PAPA'S PLACE! No league night Friday, Dec 25 — back Tuesday, Dec 29");
+      }
+
+      // Last Poker Tournament winners & winnings
+      if (manualSummary) {
+        items.push(`🏆 LAST POKER TOURNAMENT: ${manualSummary}`);
+      } else if (lastEvent) {
+        items.push(`🏆 LAST POKER TOURNAMENT: ${lastEvent.winner} won ${lastEvent.name} (${lastEvent.payout})`);
+      }
+
+      // Current month's schedule only
+      if (monthEvents.length) {
+        items.push(`📅 ${fullMonths[now.getMonth()]} ${now.getFullYear()} SCHEDULE: ${monthEvents.map(ev => ev.shortLabel).join(' • ')}`);
+      }
+
+      const text = items.filter(Boolean).join('   •   ');
       const el = document.getElementById('liveTicker');
-      el.textContent = `${items}   •   ${items}`;
+      el.textContent = text ? `${text}   •   ${text}` : "Welcome to Papa's Place est. 2004";
     }
 
     function renderOverview() {
@@ -1731,18 +1827,33 @@
         </div>
       `).join('');
 
-      document.getElementById('overviewSchedule').innerHTML = state.schedule.slice(0, 4).map(item => `
-        <div class="p-3.5 rounded-xl bg-arena-900/80 border border-white/5 flex flex-col justify-between">
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const upcomingRolling = [];
+      for (let m = 0; m < 2; m++) {
+        const d = new Date(todayStart.getFullYear(), todayStart.getMonth() + m, 1);
+        upcomingRolling.push(...generateRecurringScheduleForMonth(d.getFullYear(), d.getMonth()));
+      }
+      const nextFour = upcomingRolling.filter(ev => ev.dateObj >= todayStart).slice(0, 4);
+      document.getElementById('overviewSchedule').innerHTML = nextFour.map(item => {
+        const badgeClass = item.league === 'Pool'
+          ? 'bg-emerald-500/15 text-emerald-400'
+          : item.league === 'Holiday'
+            ? 'bg-rose-500/15 text-rose-400'
+            : 'bg-amber-500/15 text-amber-400';
+        return `
+        <div class="p-3.5 rounded-xl bg-arena-900/80 border ${item.league === 'Holiday' ? 'border-rose-500/30' : 'border-white/5'} flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${item.league === 'Pool' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">${item.league}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${badgeClass}">${escapeHtml(item.league)}</span>
               <span class="text-[11px] text-slate-400">${escapeHtml(item.badge)}</span>
             </div>
             <div class="text-sm font-bold text-white">${escapeHtml(item.title)}</div>
           </div>
           <div class="mt-2 text-xs text-slate-400">${escapeHtml(item.date)} • ${escapeHtml(item.location)}</div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function getFilteredPoolPlayers() {
@@ -2178,19 +2289,61 @@
     }
 
     function renderSchedule() {
-      document.getElementById('fullScheduleList').innerHTML = state.schedule.map(item => `
-        <div class="p-4 rounded-xl bg-arena-900 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${item.league === 'Pool' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">${item.league}</span>
-              <span class="text-xs text-slate-400">${escapeHtml(item.date)}</span>
+      const fullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const now = new Date();
+      let html = '';
+
+      for (let m = 0; m < 3; m++) {
+        const dt = new Date(now.getFullYear(), now.getMonth() + m, 1);
+        const y = dt.getFullYear();
+        const mo = dt.getMonth();
+        const events = generateRecurringScheduleForMonth(y, mo);
+        if (!events.length) continue;
+        html += `<div class="space-y-2.5 ${m > 0 ? 'pt-3' : ''}">
+          <h4 class="text-xs font-bold uppercase tracking-widest text-slate-400 border-b border-white/10 pb-1.5">${fullMonths[mo]} ${y}</h4>`;
+        html += events.map(item => {
+          const pillCls = item.league === 'Pool'
+            ? 'bg-emerald-500/15 text-emerald-400'
+            : item.league === 'Holiday'
+              ? 'bg-rose-500/15 text-rose-400'
+              : 'bg-amber-500/15 text-amber-400';
+          return `
+            <div class="p-4 rounded-xl bg-arena-900 border ${item.league === 'Holiday' ? 'border-rose-500/30' : 'border-white/10'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${pillCls}">${escapeHtml(item.league)}</span>
+                  <span class="text-xs text-slate-400">${escapeHtml(item.date)}</span>
+                </div>
+                <div class="text-sm font-bold text-white">${escapeHtml(item.title)}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.location)}</div>
+              </div>
+              <span class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-arena-800 text-slate-200 border border-white/10 w-fit">${escapeHtml(item.badge)}</span>
             </div>
-            <div class="text-sm font-bold text-white">${escapeHtml(item.title)}</div>
-            <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.location)}</div>
+          `;
+        }).join('');
+        html += '</div>';
+      }
+
+      if (state.schedule && state.schedule.length) {
+        html += `<div class="space-y-2.5 pt-3">
+          <h4 class="text-xs font-bold uppercase tracking-widest text-amber-400 border-b border-white/10 pb-1.5">Custom / Special Events</h4>`;
+        html += state.schedule.map(item => `
+          <div class="p-4 rounded-xl bg-arena-900 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${item.league === 'Pool' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">${escapeHtml(item.league)}</span>
+                <span class="text-xs text-slate-400">${escapeHtml(item.date)}</span>
+              </div>
+              <div class="text-sm font-bold text-white">${escapeHtml(item.title)}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.location)}</div>
+            </div>
+            <span class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-arena-800 text-slate-200 border border-white/10 w-fit">${escapeHtml(item.badge)}</span>
           </div>
-          <span class="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-arena-800 text-slate-200 border border-white/10 w-fit">${escapeHtml(item.badge)}</span>
-        </div>
-      `).join('');
+        `).join('');
+        html += '</div>';
+      }
+
+      document.getElementById('fullScheduleList').innerHTML = html;
     }
 
     function renderPoolChart() {
@@ -2747,7 +2900,8 @@
           pokerStructure: document.getElementById('setPokerStructure').value.trim() || DEFAULT_DATA.siteSettings.pokerStructure,
           champTitle: document.getElementById('setChampTitle').value.trim() || DEFAULT_DATA.siteSettings.champTitle,
           champText: document.getElementById('setChampText').value.trim() || DEFAULT_DATA.siteSettings.champText,
-          appleMusicUrl: normalizeAppleMusicEmbedUrl(document.getElementById('setAppleMusicUrl').value.trim())
+          appleMusicUrl: normalizeAppleMusicEmbedUrl(document.getElementById('setAppleMusicUrl').value.trim()),
+          lastTourneySummary: (document.getElementById('setLastTourneySummary')?.value || '').trim()
         };
         saveState(true);
         renderAll();
