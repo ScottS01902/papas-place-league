@@ -784,9 +784,15 @@
             <input id="champSpotTopCaption" type="text" placeholder="e.g. Top 3: Mike B, Greg O & Rob W" class="w-full px-3 py-2 rounded-xl bg-arena-950 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
           </div>
         </div>
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <p id="champSpotStatus" class="text-[11px] text-slate-400">Photos resize automatically for fast loading.</p>
-          <button id="saveChampSpotBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shrink-0">Save Spotlight</button>
+          <div class="flex items-center gap-2">
+            <button id="copyPostTourneyTextBtn" type="button" class="px-3.5 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-emerald-400 text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+              <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
+              Copy Post-Tournament Text
+            </button>
+            <button id="saveChampSpotBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shrink-0">Save Spotlight</button>
+          </div>
         </div>
       </div>
 
@@ -3148,6 +3154,47 @@
         saveState(true);
         renderAll();
         showToast('Champion spotlight saved to Overview!');
+      });
+
+      document.getElementById('copyPostTourneyTextBtn').addEventListener('click', async () => {
+        const spot = state.championSpotlight || {};
+        const evTitle = (document.getElementById('champSpotEvent').value || spot.event || "tonight's poker tournament").trim();
+        const tickerSum = (document.getElementById('setLastTourneySummary')?.value || (state.siteSettings && state.siteSettings.lastTourneySummary) || '').trim();
+        const firstCap = (document.getElementById('champSpotFirstCaption').value || spot.firstCaption || '').trim();
+        const topCap = (document.getElementById('champSpotTopCaption').value || spot.topCaption || '').trim();
+        const siteUrl = (window.location && /^https?:/.test(window.location.origin) && !window.location.hostname.includes('localhost'))
+          ? `${window.location.origin}/`
+          : 'https://papas-place-league.onrender.com/';
+
+        const lines = [
+          `♠️ New stats & winners are up from ${evTitle} at Papa's Place!`
+        ];
+        if (tickerSum) {
+          lines.push(`🏆 Results: ${tickerSum}`);
+        } else {
+          if (firstCap) lines.push(`🏆 1st Place: ${firstCap}`);
+          if (topCap) lines.push(`🥈 Finalists: ${topCap}`);
+        }
+        lines.push(`Check out the updated standings, photos & TD report here: ${siteUrl}`);
+        const msg = lines.join('\n');
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(msg);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = msg;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast('Post-tournament text copied! Paste into your group chat.');
+        } catch (err) {
+          prompt('Copy this message for your group chat:', msg);
+        }
       });
 
       document.getElementById('clearChampSpotBtn').addEventListener('click', () => {
