@@ -181,9 +181,9 @@
               <i data-lucide="spade" class="w-4 h-4"></i>
               View Poker Standings
             </button>
-            <button data-goto="upload" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-sm transition flex items-center gap-2">
-              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-              Upload TD Stats
+            <button data-goto="reports" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-sm transition flex items-center gap-2">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              View TD Reports
             </button>
           </div>
         </div>
@@ -257,19 +257,25 @@
 
         <div class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">
-              <i data-lucide="laptop" class="w-4 h-4"></i>
-              The Tournament Director Sync
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">
+              <i data-lucide="trophy" class="w-4 h-4"></i>
+              Reports &amp; Highlights
             </div>
-            <h3 class="text-lg font-bold text-white">Got New League Results?</h3>
+            <h3 class="text-lg font-bold text-white">Recaps, Photos &amp; Videos</h3>
             <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">
-              Export your <span class="text-slate-200 font-medium">HTML</span>, <span class="text-slate-200 font-medium">CSV</span>, or <span class="text-slate-200 font-medium">XML</span> report from The Tournament Director on your laptop and drop it in—standings update instantly.
+              Browse official <span class="text-slate-200 font-medium">Tournament Director</span> reports from past events or check out photos and clips from league nights at Papa's Place.
             </p>
           </div>
-          <button data-goto="upload" class="mt-5 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-amber-500 text-slate-950 font-bold text-sm hover:opacity-95 transition flex items-center justify-center gap-2">
-            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-            Open TD Stats Uploader
-          </button>
+          <div class="mt-5 flex flex-col gap-2.5">
+            <button data-goto="reports" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-amber-500 text-slate-950 font-bold text-sm hover:opacity-95 transition flex items-center justify-center gap-2">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              View TD Reports
+            </button>
+            <button data-goto="gallery" class="w-full py-2.5 px-4 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-slate-200 font-bold text-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="images" class="w-4 h-4 text-emerald-400"></i>
+              Photos &amp; Videos
+            </button>
+          </div>
         </div>
       </div>
 
