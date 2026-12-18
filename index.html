@@ -1665,7 +1665,7 @@
           const c = cards[parseInt(btn.dataset.openSpot, 10)];
           if (!c) return;
           document.getElementById('mediaModalTitle').textContent = c.caption;
-          document.getElementById('mediaModalMeta').textContent = [c.badge.replace(/^\S+\s+/, ''), spot.event].filter(Boolean).join(' • ');
+          document.getElementById('mediaModalDate').textContent = [c.badge.replace(/^\S+\s+/, ''), spot.event].filter(Boolean).join(' • ');
           const body = document.getElementById('mediaModalBody');
           body.innerHTML = `<img src="${c.img}" alt="${escapeHtml(c.caption)}" class="max-h-[75vh] max-w-full rounded-xl object-contain mx-auto" />`;
           document.getElementById('mediaModal').classList.remove('hidden');
