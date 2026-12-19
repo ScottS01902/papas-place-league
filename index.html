@@ -2577,13 +2577,37 @@
 
       if (filename.toLowerCase().endsWith('.html') || filename.toLowerCase().endsWith('.htm') || /<table[\s>]/i.test(trimmed)) {
         const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+        const plainText = (doc.body && doc.body.textContent) ? doc.body.textContent : trimmed;
+        const isSummaryReport = /tournament\s+summary/i.test(plainText)
+          || (/house\s+contribution:/i.test(plainText) && /guaranteed\s+pot:/i.test(plainText))
+          || (/take-in/i.test(plainText) && /action\s+summary/i.test(plainText));
+        if (isSummaryReport) {
+          alert("Hold on—that looks like a Tournament Summary report, not a Player Stats export!\n\nPlease upload this file in the 'Full Report Archive' section below so it goes into the TD Reports tab instead of overwriting your standings.");
+          showToast('Blocked Tournament Summary file—upload it in Full Report Archive instead.');
+          const fi = document.getElementById('tdFileInput');
+          if (fi) fi.value = '';
+          return;
+        }
         const tables = Array.from(doc.querySelectorAll('table'));
         if (tables.length > 0) {
           tables.sort((a, b) => b.querySelectorAll('tr').length - a.querySelectorAll('tr').length);
           const trs = Array.from(tables[0].querySelectorAll('tr'));
           const matrix = trs.map(tr => Array.from(tr.querySelectorAll('th, td')).map(c => c.textContent.trim())).filter(r => r.length > 1);
           if (matrix.length >= 2) {
-            showImportPreview(matrix[0], matrix.slice(1));
+            const nameIdxCheck = findColIndex(matrix[0], ['player', 'name', 'fullname', 'playername']);
+            if (nameIdxCheck === -1) {
+              alert("Couldn't find a Player or Name column in that HTML file.\n\nMake sure you exported 'Player Stats' from The Tournament Director (not a Tournament Summary).");
+              showToast('No Player/Name column found—import cancelled.');
+              return;
+            }
+            const badLabelRe = /^(house contribution|rake|total|guaranteed pot|house adds to reach guaranteed pot|take-in|bounties|prizes|buy-ins|rebuys|add-ons):?$/i;
+            const cleanRows = matrix.slice(1).filter(r => !badLabelRe.test(String(r[nameIdxCheck] || '').trim()));
+            if (!cleanRows.length) {
+              alert("No valid player rows found in that file. Upload a 'Player Stats' export instead.");
+              showToast('No valid player rows found—import cancelled.');
+              return;
+            }
+            showImportPreview(matrix[0], cleanRows);
             return;
           }
         }
