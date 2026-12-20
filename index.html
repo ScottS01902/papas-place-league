@@ -1913,6 +1913,7 @@
       renderExternalLinks();
       renderTourneyReports();
       renderGallery();
+      renderPoolRailbirdVideos();
       renderChampionSpotlight();
       renderMergePlayerDropdowns();
       if (activeTab === 'pool') renderPoolChart();
@@ -2355,7 +2356,7 @@
     }
 
     function isRailbirdUrl(url) {
-      return /(?:^|\.)railbird\.ai/i.test(String(url || '').replace(/^https?:\/\//i, '').split('/')[0]);
+      return /(?:^|\.)railbird\.ai(?:[/:?#]|$)/i.test(String(url || '').trim().replace(/^https?:\/\//i, ''));
     }
 
     function toVideoEmbedUrl(url) {
@@ -2516,6 +2517,7 @@
       }
       document.getElementById('mediaModal').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
+      renderPoolRailbirdVideos();
     }
 
     function renderInlineReport(idx) {
