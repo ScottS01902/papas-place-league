@@ -1225,17 +1225,17 @@
   {
     "id": "td_4",
     "name": "Tiff",
-    "buyins": 39,
-    "hits": 84.0,
-    "totalCost": 1960.0,
-    "totalWinnings": 2254.5,
-    "totalTake": 294.5,
-    "rebuys": 39,
-    "rebuysCost": 960.0,
-    "first": 6,
+    "buyins": 41,
+    "hits": 90,
+    "totalCost": 2035.0,
+    "totalWinnings": 2479.5,
+    "totalTake": 444.5,
+    "rebuys": 40,
+    "rebuysCost": 985.0,
+    "first": 7,
     "second": 2,
     "third": 3,
-    "buyinsCost": 1000.0
+    "buyinsCost": 1050.0
   },
   {
     "id": "td_5",
@@ -1255,17 +1255,17 @@
   {
     "id": "td_6",
     "name": "Joe P",
-    "buyins": 57,
-    "hits": 81.0,
-    "totalCost": 2845.0,
-    "totalWinnings": 2691.05,
-    "totalTake": -153.95,
-    "rebuys": 56,
-    "rebuysCost": 1395.0,
+    "buyins": 62,
+    "hits": 89,
+    "totalCost": 3095.0,
+    "totalWinnings": 2923.05,
+    "totalTake": -171.95,
+    "rebuys": 61,
+    "rebuysCost": 1520.0,
     "first": 5,
-    "second": 12,
-    "third": 5,
-    "buyinsCost": 1450.0
+    "second": 13,
+    "third": 6,
+    "buyinsCost": 1575.0
   },
   {
     "id": "td_7",
@@ -1330,32 +1330,17 @@
   {
     "id": "td_11",
     "name": "Jeremy W",
-    "buyins": 18,
-    "hits": 34.0,
-    "totalCost": 725.0,
-    "totalWinnings": 871.0,
-    "totalTake": 146.0,
-    "rebuys": 11,
-    "rebuysCost": 275.0,
+    "buyins": 21,
+    "hits": 40,
+    "totalCost": 925.0,
+    "totalWinnings": 961.0,
+    "totalTake": 36.0,
+    "rebuys": 16,
+    "rebuysCost": 400.0,
     "first": 2,
-    "second": 4,
+    "second": 5,
     "third": 1,
-    "buyinsCost": 450.0
-  },
-  {
-    "id": "td_12",
-    "name": "Tiffany H",
-    "buyins": 2,
-    "hits": 6.0,
-    "totalCost": 75.0,
-    "totalWinnings": 225.0,
-    "totalTake": 150.0,
-    "rebuys": 1,
-    "rebuysCost": 25.0,
-    "first": 1,
-    "second": 0,
-    "third": 0,
-    "buyinsCost": 50.0
+    "buyinsCost": 525.0
   },
   {
     "id": "td_13",
@@ -1478,36 +1463,6 @@
     "buyinsCost": 25.0
   },
   {
-    "id": "td_21",
-    "name": "Joe",
-    "buyins": 5,
-    "hits": 8.0,
-    "totalCost": 250.0,
-    "totalWinnings": 232.0,
-    "totalTake": -18.0,
-    "rebuys": 5,
-    "rebuysCost": 125.0,
-    "first": 0,
-    "second": 1,
-    "third": 1,
-    "buyinsCost": 125.0
-  },
-  {
-    "id": "td_22",
-    "name": "Jeremy",
-    "buyins": 3,
-    "hits": 6.0,
-    "totalCost": 200.0,
-    "totalWinnings": 90.0,
-    "totalTake": -110.0,
-    "rebuys": 5,
-    "rebuysCost": 125.0,
-    "first": 0,
-    "second": 1,
-    "third": 0,
-    "buyinsCost": 75.0
-  },
-  {
     "id": "td_23",
     "name": "Jeff S",
     "buyins": 16,
@@ -1567,8 +1522,7 @@
     "third": 0,
     "buyinsCost": 25.0
   }
-
-      ],
+],
       recentPokerEvents: [],
       schedule: [
         { league: 'Pool', title: 'Week 13: Rack & Roll vs. Felt Sharks', date: 'Tue, Dec 22 • 7:00 PM', location: 'Tables 1–4 (8-Ball & 9-Ball)', badge: 'Featured Match' },
@@ -1643,6 +1597,7 @@
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
             if (!Array.isArray(parsed.mediaGallery)) parsed.mediaGallery = [];
+            parsed.pokerPlayers = applyPermanentPokerMerges(parsed.pokerPlayers);
             return parsed;
           }
         }
@@ -2167,7 +2122,7 @@
         });
     }
 
-    const PERMANENT_POKER_MERGES = {
+    var PERMANENT_POKER_MERGES = {
       'tiffany h': 'Tiff',
       'jeremy': 'Jeremy W',
       'joe': 'Joe P'
@@ -2191,12 +2146,13 @@
 
     function applyPermanentPokerMerges(list) {
       if (!Array.isArray(list)) return [];
+      const rules = { 'tiffany h': 'Tiff', 'jeremy': 'Jeremy W', 'joe': 'Joe P' };
       const result = [];
       for (const raw of list) {
         if (!raw || !raw.name) continue;
         const p = { ...raw };
         const key = String(p.name).trim().toLowerCase();
-        const canonical = PERMANENT_POKER_MERGES[key] || p.name;
+        const canonical = rules[key] || p.name;
         p.name = canonical;
         const existing = result.find(x => String(x.name).trim().toLowerCase() === canonical.toLowerCase());
         if (existing) {
