@@ -1569,6 +1569,7 @@
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
             if (!Array.isArray(remote.mediaGallery)) remote.mediaGallery = [];
+            remote.pokerPlayers = applyPermanentPokerMerges(remote.pokerPlayers);
             state = remote;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             renderAll();
@@ -2068,6 +2069,47 @@
           if (typeof av === 'string') return pokerSort.dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
           return pokerSort.dir === 'asc' ? av - bv : bv - av;
         });
+    }
+
+    const PERMANENT_POKER_MERGES = {
+      'tiffany h': 'Tiff',
+      'jeremy': 'Jeremy W',
+      'joe': 'Joe P'
+    };
+
+    function mergeTwoPokerRecords(keep, rem) {
+      const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+      keep.buyins = Math.round((Number(keep.buyins) || 0) + (Number(rem.buyins) || 0));
+      keep.hits = Math.round((Number(keep.hits) || 0) + (Number(rem.hits) || 0));
+      keep.totalCost = round2((Number(keep.totalCost) || 0) + (Number(rem.totalCost) || 0));
+      keep.totalWinnings = round2((Number(keep.totalWinnings) || 0) + (Number(rem.totalWinnings) || 0));
+      keep.totalTake = round2((Number(keep.totalTake) || 0) + (Number(rem.totalTake) || 0));
+      keep.rebuys = Math.round((Number(keep.rebuys) || 0) + (Number(rem.rebuys) || 0));
+      keep.rebuysCost = round2((Number(keep.rebuysCost) || 0) + (Number(rem.rebuysCost) || 0));
+      keep.first = Math.round((Number(keep.first) || 0) + (Number(rem.first) || 0));
+      keep.second = Math.round((Number(keep.second) || 0) + (Number(rem.second) || 0));
+      keep.third = Math.round((Number(keep.third) || 0) + (Number(rem.third) || 0));
+      keep.buyinsCost = round2((Number(keep.buyinsCost) || 0) + (Number(rem.buyinsCost) || 0));
+      return keep;
+    }
+
+    function applyPermanentPokerMerges(list) {
+      if (!Array.isArray(list)) return [];
+      const result = [];
+      for (const raw of list) {
+        if (!raw || !raw.name) continue;
+        const p = { ...raw };
+        const key = String(p.name).trim().toLowerCase();
+        const canonical = PERMANENT_POKER_MERGES[key] || p.name;
+        p.name = canonical;
+        const existing = result.find(x => String(x.name).trim().toLowerCase() === canonical.toLowerCase());
+        if (existing) {
+          mergeTwoPokerRecords(existing, p);
+        } else {
+          result.push(p);
+        }
+      }
+      return result;
     }
 
     function renderMergePlayerDropdowns() {
@@ -2818,6 +2860,8 @@
           }
         });
 
+        state.pokerPlayers = applyPermanentPokerMerges(state.pokerPlayers);
+
         if (exportType === 'event' && eventWinner) {
           const evName = document.getElementById('tdEventName').value.trim() || 'Uploaded TD Event';
           state.recentPokerEvents.unshift({
@@ -3219,21 +3263,7 @@
         const remIdx = state.pokerPlayers.findIndex(pl => pl.name === remName);
         if (keepIdx === -1 || remIdx === -1) return;
 
-        const a = state.pokerPlayers[keepIdx];
-        const b = state.pokerPlayers[remIdx];
-        const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-
-        a.buyIns = Math.round((Number(a.buyIns) || 0) + (Number(b.buyIns) || 0));
-        a.hits = Math.round((Number(a.hits) || 0) + (Number(b.hits) || 0));
-        a.totalCost = round2((Number(a.totalCost) || 0) + (Number(b.totalCost) || 0));
-        a.totalWinnings = round2((Number(a.totalWinnings) || 0) + (Number(b.totalWinnings) || 0));
-        a.totalTake = round2((Number(a.totalTake) || 0) + (Number(b.totalTake) || 0));
-        a.rebuys = Math.round((Number(a.rebuys) || 0) + (Number(b.rebuys) || 0));
-        a.rebuysCost = round2((Number(a.rebuysCost) || 0) + (Number(b.rebuysCost) || 0));
-        a.first = Math.round((Number(a.first) || 0) + (Number(b.first) || 0));
-        a.second = Math.round((Number(a.second) || 0) + (Number(b.second) || 0));
-        a.third = Math.round((Number(a.third) || 0) + (Number(b.third) || 0));
-        a.buyInsCost = round2((Number(a.buyInsCost) || 0) + (Number(b.buyInsCost) || 0));
+        mergeTwoPokerRecords(state.pokerPlayers[keepIdx], state.pokerPlayers[remIdx]);
 
         state.pokerPlayers.splice(remIdx, 1);
         saveState(true);
