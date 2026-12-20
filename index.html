@@ -345,11 +345,11 @@
 
       <!-- Pool Sub-Tabs -->
       <div class="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
-        <button type="button" id="poolSubTabStandings" data-pool-subtab="standings" class="px-4 py-2 rounded-xl text-sm font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-2">
+        <button type="button" id="poolSubTabStandings" data-pool-subtab="standings" onclick="setPoolSubTab('standings')" class="px-4 py-2 rounded-xl text-sm font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-2">
           <i data-lucide="trophy" class="w-4 h-4"></i>
           Standings
         </button>
-        <button type="button" id="poolSubTabRailbird" data-pool-subtab="railbird" class="px-4 py-2 rounded-xl text-sm font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10 flex items-center gap-2">
+        <button type="button" id="poolSubTabRailbird" data-pool-subtab="railbird" onclick="setPoolSubTab('railbird')" class="px-4 py-2 rounded-xl text-sm font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10 flex items-center gap-2">
           <i data-lucide="play-circle" class="w-4 h-4 text-sky-400"></i>
           Railbird Videos
           <span id="poolRailbirdCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">0</span>
@@ -3259,9 +3259,9 @@
         });
       });
 
-      document.getElementById('exportPoolCsvBtn').addEventListener('click', () => {
       document.getElementById('poolSubTabStandings')?.addEventListener('click', () => setPoolSubTab('standings'));
-      document.getElementById('poolSubTabRailbird')?.addEventListener('click', () => setPoolSubTab('railbird'));
+    document.getElementById('poolSubTabRailbird')?.addEventListener('click', () => setPoolSubTab('railbird'));
+    document.getElementById('exportPoolCsvBtn').addEventListener('click', () => {
         const rows = getFilteredPoolPlayers().map((p, i) => [i + 1, p.name, p.team, p.division, p.matches, p.wins, p.losses, p.winPct.toFixed(1) + '%', p.racksWon, p.breakRuns, p.points]);
         exportTableToCsv('pool_league_standings.csv', ['Rank', 'Player', 'Team', 'Division', 'MP', 'W', 'L', 'Win%', 'Racks', 'B&R', 'Points'], rows);
       });
