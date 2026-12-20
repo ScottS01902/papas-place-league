@@ -751,6 +751,29 @@
         </div>
       </div>
 
+      <!-- Merge Duplicate Poker Players Tool -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 border border-amber-500/20 space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Standings Cleanup</span>
+          <h3 class="text-lg font-bold text-white">Merge Duplicate Poker Players</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Combine stats from two entries for the same player (e.g., <span class="text-slate-200">Tiff</span> + <span class="text-slate-200">Tiffany H</span>). All buy-ins, hits, payouts, rebuys, and finishes are added together automatically.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label for="mergeKeepSelect" class="block text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1">Keep This Name</label>
+            <select id="mergeKeepSelect" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500"></select>
+          </div>
+          <div>
+            <label for="mergeRemoveSelect" class="block text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1">Merge &amp; Remove</label>
+            <select id="mergeRemoveSelect" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-500"></select>
+          </div>
+          <button id="mergePlayersBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition flex items-center justify-center gap-1.5">
+            <i data-lucide="git-merge" class="w-4 h-4"></i>
+            Merge Players
+          </button>
+        </div>
+      </div>
+
       <!-- Champion Spotlight Manager (2-Week Homepage Showcase) -->
       <div class="glass-card rounded-2xl p-5 sm:p-6 border border-amber-500/20 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1791,6 +1814,7 @@
       renderTourneyReports();
       renderGallery();
       renderChampionSpotlight();
+      renderMergePlayerDropdowns();
       if (activeTab === 'pool') renderPoolChart();
       if (activeTab === 'poker') renderPokerChart();
       if (window.lucide) lucide.createIcons();
@@ -2044,6 +2068,25 @@
           if (typeof av === 'string') return pokerSort.dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
           return pokerSort.dir === 'asc' ? av - bv : bv - av;
         });
+    }
+
+    function renderMergePlayerDropdowns() {
+      const keepSel = document.getElementById('mergeKeepSelect');
+      const remSel = document.getElementById('mergeRemoveSelect');
+      if (!keepSel || !remSel) return;
+      const names = [...(state.pokerPlayers || [])]
+        .map(p => p.name)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b));
+      const prevKeep = keepSel.value;
+      const prevRem = remSel.value;
+      const opts = names.length
+        ? names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')
+        : '<option value="">No players loaded</option>';
+      keepSel.innerHTML = opts;
+      remSel.innerHTML = opts;
+      if (prevKeep && names.includes(prevKeep)) keepSel.value = prevKeep;
+      if (prevRem && names.includes(prevRem)) remSel.value = prevRem;
     }
 
     function renderPokerTable() {
@@ -3160,6 +3203,43 @@
       }
       bindSpotFileInput('champFirstFile', 'champFirstFileLabel', (data) => { pendingChampFirstImg = data; });
       bindSpotFileInput('champTopFile', 'champTopFileLabel', (data) => { pendingChampTopImg = data; });
+
+      document.getElementById('mergePlayersBtn').addEventListener('click', () => {
+        const keepName = document.getElementById('mergeKeepSelect').value;
+        const remName = document.getElementById('mergeRemoveSelect').value;
+        if (!keepName || !remName) {
+          showToast('Pick two players to merge.');
+          return;
+        }
+        if (keepName === remName) {
+          showToast('Pick two DIFFERENT names to merge.');
+          return;
+        }
+        const keepIdx = state.pokerPlayers.findIndex(pl => pl.name === keepName);
+        const remIdx = state.pokerPlayers.findIndex(pl => pl.name === remName);
+        if (keepIdx === -1 || remIdx === -1) return;
+
+        const a = state.pokerPlayers[keepIdx];
+        const b = state.pokerPlayers[remIdx];
+        const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+        a.buyIns = Math.round((Number(a.buyIns) || 0) + (Number(b.buyIns) || 0));
+        a.hits = Math.round((Number(a.hits) || 0) + (Number(b.hits) || 0));
+        a.totalCost = round2((Number(a.totalCost) || 0) + (Number(b.totalCost) || 0));
+        a.totalWinnings = round2((Number(a.totalWinnings) || 0) + (Number(b.totalWinnings) || 0));
+        a.totalTake = round2((Number(a.totalTake) || 0) + (Number(b.totalTake) || 0));
+        a.rebuys = Math.round((Number(a.rebuys) || 0) + (Number(b.rebuys) || 0));
+        a.rebuysCost = round2((Number(a.rebuysCost) || 0) + (Number(b.rebuysCost) || 0));
+        a.first = Math.round((Number(a.first) || 0) + (Number(b.first) || 0));
+        a.second = Math.round((Number(a.second) || 0) + (Number(b.second) || 0));
+        a.third = Math.round((Number(a.third) || 0) + (Number(b.third) || 0));
+        a.buyInsCost = round2((Number(a.buyInsCost) || 0) + (Number(b.buyInsCost) || 0));
+
+        state.pokerPlayers.splice(remIdx, 1);
+        saveState(true);
+        renderAll();
+        showToast(`Merged "${remName}" into "${keepName}"!`);
+      });
 
       document.getElementById('saveChampSpotBtn').addEventListener('click', () => {
         const prev = state.championSpotlight || {};
