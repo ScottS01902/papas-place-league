@@ -1617,8 +1617,14 @@
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
             if (!Array.isArray(remote.mediaGallery)) remote.mediaGallery = [];
             remote.pokerPlayers = applyPermanentPokerMerges(remote.pokerPlayers);
-            const demoPoolNames = new Set(['devon brooks', 'elena rostova', 'marcus vance', 'tasha kim', 'carlos mendez', 'jordan hayes', 'samira patel', 'nate holloway']);
-            if (Array.isArray(remote.poolPlayers) && remote.poolPlayers.length > 0 && remote.poolPlayers.every(pl => demoPoolNames.has(String(pl.name || '').trim().toLowerCase()))) {
+            const totalPoolMatchesSaved = Array.isArray(remote.poolPlayers)
+              ? remote.poolPlayers.reduce((sum, pl) => sum + (Number(pl.matches) || 0), 0)
+              : 0;
+            const realPoolNames = new Set(['rob', 'scott', 'phil', 'joe', 'greg', 'mike', 'jeremy']);
+            const isAlreadyRealPool = Array.isArray(remote.poolPlayers)
+              && remote.poolPlayers.length === 7
+              && remote.poolPlayers.every(pl => realPoolNames.has(String(pl.name || '').trim().toLowerCase()));
+            if (totalPoolMatchesSaved === 0 && !isAlreadyRealPool) {
               remote.poolPlayers = JSON.parse(JSON.stringify(DEFAULT_DATA.poolPlayers));
             }
             state = remote;
