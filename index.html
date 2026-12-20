@@ -922,8 +922,8 @@
           <input id="newMediaUrl" type="url" placeholder="Paste photo URL or YouTube/Vimeo/MP4 video link" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
           <label id="newMediaFileWrap" class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-bold text-emerald-300 cursor-pointer transition">
             <i data-lucide="image-plus" class="w-4 h-4"></i>
-            <span id="newMediaFileLabel">Upload Photo from Device</span>
-            <input id="newMediaFile" type="file" accept="image/*" class="hidden" />
+            <span id="newMediaFileLabel">Upload Photo(s) from Device</span>
+            <input id="newMediaFile" type="file" accept="image/*" multiple class="hidden" />
           </label>
         </div>
         <div class="flex items-center justify-between gap-3">
@@ -1562,7 +1562,7 @@
     let defaultHeroSrc = '';
     let pendingHeroImage = null;
     let pendingReportFile = null;
-    let pendingMediaPhoto = null;
+    let pendingMediaPhotos = [];
     let pendingChampFirstImg = null;
     let pendingChampTopImg = null;
     let poolNightSession = {
@@ -3312,28 +3312,43 @@
         document.getElementById('newMediaFileWrap').classList.toggle('hidden', e.target.value === 'video');
       });
 
-      document.getElementById('newMediaFile').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const maxW = 1200;
-            const scale = img.width > maxW ? (maxW / img.width) : 1;
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            pendingMediaPhoto = canvas.toDataURL('image/jpeg', 0.8);
-            document.getElementById('newMediaFileLabel').textContent = file.name.slice(0, 22);
-            document.getElementById('newMediaUrl').value = '';
-            document.getElementById('newMediaStatus').textContent = `Photo ready: ${file.name} — click Add to Gallery.`;
-          };
-          img.onerror = () => showToast('Could not read that photo.');
-          img.src = String(reader.result || '');
-        };
-        reader.readAsDataURL(file);
+      document.getElementById('newMediaFile').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        document.getElementById('newMediaStatus').textContent = `Preparing ${files.length} photo${files.length === 1 ? '' : 's'}...`;
+        const loaded = [];
+        for (const file of files) {
+          try {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                  const maxW = 1000;
+                  const scale = img.width > maxW ? (maxW / img.width) : 1;
+                  const canvas = document.createElement('canvas');
+                  canvas.width = Math.round(img.width * scale);
+                  canvas.height = Math.round(img.height * scale);
+                  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                  resolve(canvas.toDataURL('image/jpeg', 0.78));
+                };
+                img.onerror = reject;
+                img.src = String(reader.result || '');
+              };
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            loaded.push({ name: file.name, src: dataUrl });
+          } catch (err) {
+            showToast(`Could not read ${file.name}.`);
+          }
+        }
+        pendingMediaPhotos = loaded;
+        if (loaded.length) {
+          document.getElementById('newMediaFileLabel').textContent = loaded.length === 1 ? loaded[0].name.slice(0, 22) : `${loaded.length} photos ready`;
+          document.getElementById('newMediaUrl').value = '';
+          document.getElementById('newMediaStatus').textContent = `${loaded.length} photo${loaded.length === 1 ? '' : 's'} ready — click Add to Gallery.`;
+        }
         e.target.value = '';
       });
 
@@ -3641,22 +3656,49 @@
 
       document.getElementById('saveMediaItemBtn').addEventListener('click', () => {
         const type = document.getElementById('newMediaType').value;
-        const title = document.getElementById('newMediaTitle').value.trim() || (type === 'video' ? 'Tournament Night Video' : 'Tournament Night Photo');
+        const baseTitle = document.getElementById('newMediaTitle').value.trim();
         const date = document.getElementById('newMediaDate').value.trim() || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         const rawUrl = document.getElementById('newMediaUrl').value.trim();
-        const src = type === 'photo' ? (pendingMediaPhoto || safeExternalUrl(rawUrl)) : safeExternalUrl(rawUrl);
-        if (!src) {
-          showToast(type === 'video' ? 'Please paste a YouTube, Vimeo, or MP4 video link.' : 'Please upload a photo or paste an image URL.');
+        state.mediaGallery = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+
+        if (type === 'photo' && pendingMediaPhotos.length > 0) {
+          const total = pendingMediaPhotos.length;
+          pendingMediaPhotos.forEach((ph, idx) => {
+            const caption = baseTitle
+              ? (total > 1 ? `${baseTitle} (${idx + 1})` : baseTitle)
+              : ph.name.replace(/\.[^.]+$/, '') || 'Tournament Night Photo';
+            state.mediaGallery.unshift({
+              id: 'med_' + Date.now() + '_' + idx,
+              type: 'photo',
+              title: caption,
+              date,
+              src: ph.src
+            });
+          });
+          pendingMediaPhotos = [];
+          document.getElementById('newMediaTitle').value = '';
+          document.getElementById('newMediaDate').value = '';
+          document.getElementById('newMediaUrl').value = '';
+          document.getElementById('newMediaFileLabel').textContent = 'Upload Photo(s) from Device';
+          document.getElementById('newMediaStatus').textContent = 'Photos resize automatically for fast loading in Upstash. Select multiple at once!';
+          saveState(true);
+          renderAll();
+          showToast(`Added ${total} photo${total === 1 ? '' : 's'} to Gallery!`);
           return;
         }
-        state.mediaGallery = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+
+        const title = baseTitle || (type === 'video' ? 'Tournament Night Video' : 'Tournament Night Photo');
+        const src = safeExternalUrl(rawUrl);
+        if (!src) {
+          showToast(type === 'video' ? 'Please paste a YouTube, Vimeo, or MP4 video link.' : 'Please upload one or more photos or paste an image URL.');
+          return;
+        }
         state.mediaGallery.unshift({ id: 'med_' + Date.now(), type, title, date, src });
-        pendingMediaPhoto = null;
         document.getElementById('newMediaTitle').value = '';
         document.getElementById('newMediaDate').value = '';
         document.getElementById('newMediaUrl').value = '';
-        document.getElementById('newMediaFileLabel').textContent = 'Upload Photo from Device';
-        document.getElementById('newMediaStatus').textContent = 'Photos resize automatically for fast loading in Upstash. For videos, paste a YouTube, Vimeo, or MP4 link.';
+        document.getElementById('newMediaFileLabel').textContent = 'Upload Photo(s) from Device';
+        document.getElementById('newMediaStatus').textContent = 'Photos resize automatically for fast loading in Upstash. Select multiple at once!';
         saveState(true);
         renderAll();
         showToast('Added to Gallery!');
