@@ -751,6 +751,89 @@
         </div>
       </div>
 
+      <!-- 5-Player Pool Night Tracker (Teams + Pool Pills + Railbird) -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 border border-emerald-500/25 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Live Table Scorer • Option #1 Scoring</span>
+            <h3 class="text-lg font-bold text-white">Pool Night Tracker (Teams + Pool Pills)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Win a rack = <span class="text-emerald-300 font-bold">+3 pts each</span> • Break &amp; Run / 8-on-the-Break = <span class="text-amber-300 font-bold">+2 bonus pts</span> • Loss = <span class="text-slate-300 font-bold">0 pts</span> (Win % tracked).</p>
+          </div>
+          <button id="clearPoolPlayersBtn" type="button" class="px-3 py-1.5 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-[11px] font-bold text-rose-400 transition w-fit shrink-0">Reset Pool Roster</button>
+        </div>
+
+        <!-- Step 1: Roster & Pill Draw -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+          <div class="sm:col-span-2">
+            <label for="poolNightRosterInput" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Tonight's Players (comma-separated, 4–5+)</label>
+            <input id="poolNightRosterInput" type="text" placeholder="e.g. Rob, Scott, Phil, Joe, Greg" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="poolNightDivSelect" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Game</label>
+            <select id="poolNightDivSelect" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="8-Ball">8-Ball</option>
+              <option value="9-Ball">9-Ball</option>
+            </select>
+          </div>
+          <button id="poolDrawPillsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition flex items-center justify-center gap-1.5">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+            Draw Pills / Start
+          </button>
+        </div>
+
+        <!-- Step 2: Active Matchup (hidden until started) -->
+        <div id="poolNightActiveBox" class="hidden space-y-3 pt-3 border-t border-white/10">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-arena-900 border border-emerald-500/30">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-1">Team A</div>
+              <div id="poolTeamADisplay" class="text-sm font-black text-white">—</div>
+            </div>
+            <div class="p-3 rounded-xl bg-arena-900 border border-amber-500/30">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">Team B</div>
+              <div id="poolTeamBDisplay" class="text-sm font-black text-white">—</div>
+            </div>
+            <div class="p-3 rounded-xl bg-arena-900 border border-white/10">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sitting Out (Next Pill)</div>
+              <div id="poolSitterDisplay" class="text-sm font-bold text-slate-200">—</div>
+            </div>
+          </div>
+
+          <div id="poolPillNotice" class="hidden px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-300">
+            <span id="poolPillNoticeText"></span>
+            <button id="poolSwapLoserBtn" type="button" class="px-2.5 py-1 rounded-lg bg-arena-900 hover:bg-arena-800 border border-white/10 text-[11px] font-bold text-amber-300 transition">Swap Losing Player</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+            <div>
+              <label for="poolBnRSelect" class="block text-[11px] font-semibold text-amber-400 uppercase tracking-wider mb-1">Break &amp; Run / 8-OTB (+2 pts)</label>
+              <select id="poolBnRSelect" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="">None</option>
+              </select>
+            </div>
+            <button id="poolTeamAWinBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition">Team A Won (+3 ea)</button>
+            <button id="poolTeamBWinBtn" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">Team B Won (+3 ea)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span id="poolSessionStatus" class="text-[11px] text-slate-400">0 racks logged tonight.</span>
+            <button id="poolUndoRackBtn" type="button" disabled class="px-3 py-1 rounded-lg bg-arena-800 hover:bg-arena-700 disabled:opacity-40 border border-white/10 text-[11px] font-bold text-slate-300 transition">Undo Last Rack</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Railbird.ai Highlight Link -->
+        <div class="pt-3 border-t border-white/10 space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+            <i data-lucide="video" class="w-3.5 h-3.5"></i>
+            Tie In Railbird.ai Highlight Clip
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="railbirdClipTitle" type="text" placeholder="Clip caption (e.g. Rob W 6-Ball Run)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <input id="railbirdClipUrl" type="url" placeholder="Paste Railbird.ai share link" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <button id="saveRailbirdClipBtn" type="button" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 text-xs font-bold transition">Save Link to Gallery</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Merge Duplicate Poker Players Tool -->
       <div class="glass-card rounded-2xl p-5 sm:p-6 border border-amber-500/20 space-y-4">
         <div>
@@ -1085,14 +1168,13 @@
   <script>
     const DEFAULT_DATA = {
       poolPlayers: [
-        { id: 'p1', name: 'Devon Brooks', team: 'Rack & Roll', division: '8-Ball', matches: 12, wins: 10, losses: 2, racksWon: 54, breakRuns: 5, points: 164 },
-        { id: 'p2', name: 'Elena Rostova', team: 'Felt Sharks', division: '9-Ball', matches: 12, wins: 9, losses: 3, racksWon: 61, breakRuns: 4, points: 159 },
-        { id: 'p3', name: 'Marcus Vance', team: 'Cue Kings', division: '8-Ball', matches: 12, wins: 9, losses: 3, racksWon: 49, breakRuns: 3, points: 145 },
-        { id: 'p4', name: 'Tasha Kim', team: 'Corner Pocket', division: '9-Ball', matches: 11, wins: 8, losses: 3, racksWon: 52, breakRuns: 4, points: 140 },
-        { id: 'p5', name: 'Carlos Mendez', team: 'Rack & Roll', division: '8-Ball', matches: 12, wins: 7, losses: 5, racksWon: 44, breakRuns: 2, points: 118 },
-        { id: 'p6', name: 'Jordan Hayes', team: 'Felt Sharks', division: '9-Ball', matches: 12, wins: 7, losses: 5, racksWon: 42, breakRuns: 1, points: 114 },
-        { id: 'p7', name: 'Samira Patel', team: 'Cue Kings', division: '8-Ball', matches: 11, wins: 6, losses: 5, racksWon: 38, breakRuns: 2, points: 102 },
-        { id: 'p8', name: 'Nate Holloway', team: 'Corner Pocket', division: '9-Ball', matches: 12, wins: 5, losses: 7, racksWon: 35, breakRuns: 1, points: 87 }
+        { id: 'p1', name: 'Rob', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
+        { id: 'p2', name: 'Scott', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
+        { id: 'p3', name: 'Phil', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
+        { id: 'p4', name: 'Joe', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
+        { id: 'p5', name: 'Greg', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
+        { id: 'p6', name: 'Mike', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
+        { id: 'p7', name: 'Jeremy', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 }
       ],
       pokerPlayers: [
   {
@@ -1507,7 +1589,7 @@
         announcement: 'Thursday Night NLH #12 Holiday Bounty is this week at 7:30 PM — $40 buy-in + $10 bounty!',
         heroImage: '',
         poolRulesTitle: 'Pool Division (Tuesdays @ 7:00 PM)',
-        poolRulesText: 'BCA-style 8-Ball & 9-Ball format. Matches are race-to-5 (8-Ball) and race-to-7 (9-Ball). Match win = 10 pts, plus 1 pt per rack won and 2 bonus pts for Break & Run / ERO.',
+        poolRulesText: '5-player rotating teams with pool pills. Rack win = +3 pts for each winning teammate, Break & Run / 8-on-the-Break = +2 bonus pts, Loss = 0 pts (Win % tracked).',
         poolHandicaps: 'Divisions: Open 8-Ball & Open 9-Ball. Handicaps: Skill Levels 3–7 (higher-ranked players spot 1–2 racks in race-to-5/7).',
         pokerRulesTitle: 'Poker Division (Thursdays @ 7:30 PM)',
         pokerRulesText: 'No-Limit Hold\'em Freezeout / 1-Rebuy through Level 4. Points awarded per TD formula + 5 pts per Knockout.',
@@ -1529,6 +1611,16 @@
     let pendingMediaPhoto = null;
     let pendingChampFirstImg = null;
     let pendingChampTopImg = null;
+    let poolNightSession = {
+      roster: [],
+      division: '8-Ball',
+      teamA: [],
+      teamB: [],
+      sitter: '',
+      lastLoserKept: '',
+      lastLoserSide: '',
+      racks: []
+    };
     let selectedReportIdx = 0;
     let poolSort = { key: 'points', dir: 'desc' };
     let pokerSort = { key: 'totalWinnings', dir: 'desc' };
@@ -1570,6 +1662,10 @@
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
             if (!Array.isArray(remote.mediaGallery)) remote.mediaGallery = [];
             remote.pokerPlayers = applyPermanentPokerMerges(remote.pokerPlayers);
+            const demoPoolNames = new Set(['devon brooks', 'elena rostova', 'marcus vance', 'tasha kim', 'carlos mendez', 'jordan hayes', 'samira patel', 'nate holloway']);
+            if (Array.isArray(remote.poolPlayers) && remote.poolPlayers.length > 0 && remote.poolPlayers.every(pl => demoPoolNames.has(String(pl.name || '').trim().toLowerCase()))) {
+              remote.poolPlayers = JSON.parse(JSON.stringify(DEFAULT_DATA.poolPlayers));
+            }
             state = remote;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             renderAll();
@@ -2110,6 +2206,66 @@
         }
       }
       return result;
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function ensurePoolPlayer(name, division) {
+      const clean = String(name || '').trim();
+      if (!clean) return null;
+      let p = state.poolPlayers.find(x => String(x.name).trim().toLowerCase() === clean.toLowerCase());
+      if (!p) {
+        p = {
+          id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+          name: clean,
+          team: "Papa's Place",
+          division: division || '8-Ball',
+          matches: 0,
+          wins: 0,
+          losses: 0,
+          racksWon: 0,
+          breakRuns: 0,
+          points: 0
+        };
+        state.poolPlayers.push(p);
+      }
+      return p;
+    }
+
+    function renderPoolNightUI() {
+      const box = document.getElementById('poolNightActiveBox');
+      if (!box) return;
+      const rosterIn = document.getElementById('poolNightRosterInput');
+      if (rosterIn && !rosterIn.value.trim() && state.poolPlayers && state.poolPlayers.length) {
+        // Keep input editable; only suggest placeholder
+      }
+      if (!poolNightSession.teamA.length || !poolNightSession.teamB.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      document.getElementById('poolTeamADisplay').textContent = poolNightSession.teamA.join(' & ');
+      document.getElementById('poolTeamBDisplay').textContent = poolNightSession.teamB.join(' & ');
+      document.getElementById('poolSitterDisplay').textContent = poolNightSession.sitter || 'None (4 players)';
+      const bnrSel = document.getElementById('poolBnRSelect');
+      if (bnrSel) {
+        const active = [...poolNightSession.teamA, ...poolNightSession.teamB];
+        bnrSel.innerHTML = '<option value="">None</option>' + active.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      }
+      const statusEl = document.getElementById('poolSessionStatus');
+      if (statusEl) {
+        const n = poolNightSession.racks.length;
+        statusEl.textContent = `${n} rack${n === 1 ? '' : 's'} logged tonight.`;
+      }
+      const undoBtn = document.getElementById('poolUndoRackBtn');
+      if (undoBtn) undoBtn.disabled = poolNightSession.racks.length === 0;
     }
 
     function renderMergePlayerDropdowns() {
@@ -3247,6 +3403,186 @@
       }
       bindSpotFileInput('champFirstFile', 'champFirstFileLabel', (data) => { pendingChampFirstImg = data; });
       bindSpotFileInput('champTopFile', 'champTopFileLabel', (data) => { pendingChampTopImg = data; });
+
+      document.getElementById('clearPoolPlayersBtn').addEventListener('click', () => {
+        if (!confirm("Reset the Pool League roster? This clears the current Pool player list so you can start fresh with your real Tuesday/Friday crew. (Poker stats are untouched.)")) return;
+        state.poolPlayers = [];
+        poolNightSession = { roster: [], division: document.getElementById('poolNightDivSelect').value, teamA: [], teamB: [], sitter: '', lastLoserKept: '', lastLoserSide: '', racks: [] };
+        document.getElementById('poolPillNotice').classList.add('hidden');
+        saveState(true);
+        renderAll();
+        renderPoolNightUI();
+        showToast('Pool roster cleared—ready for your real crew!');
+      });
+
+      document.getElementById('poolDrawPillsBtn').addEventListener('click', () => {
+        const raw = document.getElementById('poolNightRosterInput').value.trim();
+        const names = raw.split(',').map(s => s.trim()).filter(Boolean);
+        if (names.length < 4) {
+          showToast('Enter at least 4 player names separated by commas.');
+          return;
+        }
+        const unique = [...new Set(names)];
+        const div = document.getElementById('poolNightDivSelect').value || '8-Ball';
+        const shuffled = shuffleArray(unique);
+        poolNightSession = {
+          roster: unique,
+          division: div,
+          teamA: shuffled.slice(0, 2),
+          teamB: shuffled.slice(2, 4),
+          sitter: shuffled[4] || '',
+          lastLoserKept: '',
+          lastLoserSide: '',
+          racks: []
+        };
+        unique.forEach(n => ensurePoolPlayer(n, div));
+        document.getElementById('poolPillNotice').classList.add('hidden');
+        renderPoolNightUI();
+        renderAll();
+        showToast(`Pills drawn! ${poolNightSession.teamA.join(' & ')} vs. ${poolNightSession.teamB.join(' & ')}${poolNightSession.sitter ? ` (${poolNightSession.sitter} sits out)` : ''}`);
+      });
+
+      function recordPoolRack(winningSide) {
+        if (!poolNightSession.teamA.length || !poolNightSession.teamB.length) return;
+        const winners = winningSide === 'A' ? [...poolNightSession.teamA] : [...poolNightSession.teamB];
+        const losers = winningSide === 'A' ? [...poolNightSession.teamB] : [...poolNightSession.teamA];
+        const bnrPlayer = document.getElementById('poolBnRSelect').value || '';
+        const div = poolNightSession.division || '8-Ball';
+
+        winners.forEach(n => {
+          const pl = ensurePoolPlayer(n, div);
+          pl.matches = (Number(pl.matches) || 0) + 1;
+          pl.wins = (Number(pl.wins) || 0) + 1;
+          pl.racksWon = (Number(pl.racksWon) || 0) + 1;
+          pl.points = (Number(pl.points) || 0) + 3;
+        });
+        losers.forEach(n => {
+          const pl = ensurePoolPlayer(n, div);
+          pl.matches = (Number(pl.matches) || 0) + 1;
+          pl.losses = (Number(pl.losses) || 0) + 1;
+        });
+        if (bnrPlayer) {
+          const bp = ensurePoolPlayer(bnrPlayer, div);
+          bp.breakRuns = (Number(bp.breakRuns) || 0) + 1;
+          bp.points = (Number(bp.points) || 0) + 2;
+        }
+
+        poolNightSession.racks.push({
+          prevTeamA: [...poolNightSession.teamA],
+          prevTeamB: [...poolNightSession.teamB],
+          prevSitter: poolNightSession.sitter,
+          winners,
+          losers,
+          bnrPlayer
+        });
+
+        // Rotate using pool pill draw if someone is sitting out
+        const notice = document.getElementById('poolPillNotice');
+        const noticeText = document.getElementById('poolPillNoticeText');
+        if (poolNightSession.sitter && losers.length === 2) {
+          const shuffledLosers = shuffleArray(losers);
+          const stayed = shuffledLosers[0];
+          const satOut = shuffledLosers[1];
+          const oldSitter = poolNightSession.sitter;
+          if (winningSide === 'A') {
+            poolNightSession.teamB = [oldSitter, stayed];
+            poolNightSession.lastLoserSide = 'B';
+          } else {
+            poolNightSession.teamA = [oldSitter, stayed];
+            poolNightSession.lastLoserSide = 'A';
+          }
+          poolNightSession.sitter = satOut;
+          poolNightSession.lastLoserKept = stayed;
+          if (notice && noticeText) {
+            noticeText.textContent = `Pill draw: ${oldSitter} pairs with ${stayed} • ${satOut} sits out.`;
+            notice.classList.remove('hidden');
+          }
+        } else if (notice) {
+          notice.classList.add('hidden');
+        }
+
+        saveState(true);
+        renderPoolNightUI();
+        renderAll();
+        showToast(`Rack logged! Team ${winningSide} (+3 pts each)${bnrPlayer ? ` + B&R bonus for ${bnrPlayer}` : ''}.`);
+      }
+
+      document.getElementById('poolTeamAWinBtn').addEventListener('click', () => recordPoolRack('A'));
+      document.getElementById('poolTeamBWinBtn').addEventListener('click', () => recordPoolRack('B'));
+
+      document.getElementById('poolSwapLoserBtn').addEventListener('click', () => {
+        const side = poolNightSession.lastLoserSide;
+        if (!side || !poolNightSession.sitter || !poolNightSession.lastLoserKept) return;
+        const oldKept = poolNightSession.lastLoserKept;
+        const newKept = poolNightSession.sitter;
+        const team = side === 'A' ? poolNightSession.teamA : poolNightSession.teamB;
+        const oldSitterPartner = team.find(n => n !== oldKept) || team[0];
+        if (side === 'A') poolNightSession.teamA = [oldSitterPartner, newKept];
+        else poolNightSession.teamB = [oldSitterPartner, newKept];
+        poolNightSession.sitter = oldKept;
+        poolNightSession.lastLoserKept = newKept;
+        document.getElementById('poolPillNoticeText').textContent = `Swapped! ${oldSitterPartner} pairs with ${newKept} • ${oldKept} sits out.`;
+        renderPoolNightUI();
+      });
+
+      document.getElementById('poolUndoRackBtn').addEventListener('click', () => {
+        const last = poolNightSession.racks.pop();
+        if (!last) return;
+        last.winners.forEach(n => {
+          const pl = state.poolPlayers.find(x => String(x.name).trim().toLowerCase() === n.toLowerCase());
+          if (pl) {
+            pl.matches = Math.max(0, (Number(pl.matches) || 0) - 1);
+            pl.wins = Math.max(0, (Number(pl.wins) || 0) - 1);
+            pl.racksWon = Math.max(0, (Number(pl.racksWon) || 0) - 1);
+            pl.points = Math.max(0, (Number(pl.points) || 0) - 3);
+          }
+        });
+        last.losers.forEach(n => {
+          const pl = state.poolPlayers.find(x => String(x.name).trim().toLowerCase() === n.toLowerCase());
+          if (pl) {
+            pl.matches = Math.max(0, (Number(pl.matches) || 0) - 1);
+            pl.losses = Math.max(0, (Number(pl.losses) || 0) - 1);
+          }
+        });
+        if (last.bnrPlayer) {
+          const bp = state.poolPlayers.find(x => String(x.name).trim().toLowerCase() === last.bnrPlayer.toLowerCase());
+          if (bp) {
+            bp.breakRuns = Math.max(0, (Number(bp.breakRuns) || 0) - 1);
+            bp.points = Math.max(0, (Number(bp.points) || 0) - 2);
+          }
+        }
+        poolNightSession.teamA = last.prevTeamA;
+        poolNightSession.teamB = last.prevTeamB;
+        poolNightSession.sitter = last.prevSitter;
+        document.getElementById('poolPillNotice').classList.add('hidden');
+        saveState(true);
+        renderPoolNightUI();
+        renderAll();
+        showToast('Last rack undone.');
+      });
+
+      document.getElementById('saveRailbirdClipBtn').addEventListener('click', () => {
+        const title = document.getElementById('railbirdClipTitle').value.trim();
+        const url = document.getElementById('railbirdClipUrl').value.trim();
+        if (!title || !url) {
+          showToast('Enter a clip caption and Railbird link.');
+          return;
+        }
+        state.externalLinks = Array.isArray(state.externalLinks) ? state.externalLinks : [];
+        state.mediaGallery = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+        state.mediaGallery.unshift({
+          id: 'rb_' + Date.now(),
+          type: 'video',
+          title: `🎱 ${title} (Railbird)`,
+          date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          src: safeExternalUrl(url)
+        });
+        document.getElementById('railbirdClipTitle').value = '';
+        document.getElementById('railbirdClipUrl').value = '';
+        saveState(true);
+        renderAll();
+        showToast('Railbird highlight saved to Gallery!');
+      });
 
       document.getElementById('mergePlayersBtn').addEventListener('click', () => {
         const keepName = document.getElementById('mergeKeepSelect').value;
