@@ -1533,7 +1533,12 @@
       archive: [],
       externalLinks: [],
       tourneyReports: [],
-      mediaGallery: [],
+      mediaGallery: [{
+      type: 'video',
+      title: "Scott's Free Play Practice (Railbird.ai)",
+      date: 'Dec 20, 2026',
+      src: 'https://api.railbird.ai/s/BnGP9Jpn?t=XFqud5Ze'
+    }],
       championSpotlight: { event: '', firstImg: '', firstCaption: '', topImg: '', topCaption: '' },
       siteSettings: {
         seasonBadge: 'Season 12 Live',
@@ -1597,6 +1602,7 @@
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
             if (!Array.isArray(parsed.mediaGallery)) parsed.mediaGallery = [];
+            parsed.mediaGallery = ensureSeededMedia(parsed.mediaGallery);
             parsed.pokerPlayers = applyPermanentPokerMerges(parsed.pokerPlayers);
             return parsed;
           }
@@ -1616,6 +1622,7 @@
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
             if (!Array.isArray(remote.mediaGallery)) remote.mediaGallery = [];
+            remote.mediaGallery = ensureSeededMedia(remote.mediaGallery);
             remote.pokerPlayers = applyPermanentPokerMerges(remote.pokerPlayers);
             const totalPoolMatchesSaved = Array.isArray(remote.poolPlayers)
               ? remote.poolPlayers.reduce((sum, pl) => sum + (Number(pl.matches) || 0), 0)
@@ -2293,6 +2300,29 @@
       `).join('');
     }
 
+
+    var SEEDED_MEDIA_ITEMS = [
+      {
+        type: 'video',
+        title: "Scott's Free Play Practice (Railbird.ai)",
+        date: 'Dec 20, 2026',
+        src: 'https://api.railbird.ai/s/BnGP9Jpn?t=XFqud5Ze'
+      }
+    ];
+
+    function ensureSeededMedia(list) {
+      const arr = Array.isArray(list) ? list.slice() : [];
+      for (const item of SEEDED_MEDIA_ITEMS) {
+        const exists = arr.some(m => m && String(m.src || '').trim() === item.src);
+        if (!exists) arr.unshift({ ...item });
+      }
+      return arr;
+    }
+
+    function isRailbirdUrl(url) {
+      return /(?:^|\.)railbird\.ai/i.test(String(url || '').replace(/^https?:\/\//i, '').split('/')[0]);
+    }
+
     function toVideoEmbedUrl(url) {
       const u = String(url || '').trim();
       let m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
@@ -2311,10 +2341,11 @@
         } else {
           grid.innerHTML = items.map((item, idx) => {
             const isVideo = item.type === 'video';
+            const isRailbird = isVideo && isRailbirdUrl(item.src);
             const thumb = isVideo
-              ? `<div class="h-48 bg-arena-900 flex flex-col items-center justify-center gap-2 text-amber-400 border-b border-white/10">
+              ? `<div class="h-48 bg-arena-900 flex flex-col items-center justify-center gap-2 ${isRailbird ? 'text-sky-400' : 'text-amber-400'} border-b border-white/10">
                    <i data-lucide="play-circle" class="w-12 h-12"></i>
-                   <span class="text-xs font-bold uppercase tracking-wider">Watch Video</span>
+                   <span class="text-xs font-bold uppercase tracking-wider">${isRailbird ? 'Watch on Railbird.ai' : 'Watch Video'}</span>
                  </div>`
               : `<img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" class="w-full h-48 object-cover border-b border-white/10" />`;
             return `
@@ -2322,7 +2353,7 @@
                 ${thumb}
                 <div class="p-4">
                   <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isVideo ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">${isVideo ? 'Video' : 'Photo'}</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isRailbird ? 'bg-sky-500/15 text-sky-400' : (isVideo ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400')}">${isRailbird ? 'Railbird Video' : (isVideo ? 'Video' : 'Photo')}</span>
                     <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
                   </div>
                   <div class="text-sm font-bold text-white group-hover:text-amber-300 transition truncate">${escapeHtml(item.title)}</div>
@@ -2366,6 +2397,21 @@
         const embed = toVideoEmbedUrl(item.src);
         if (embed) {
           body.innerHTML = `<iframe src="${escapeHtml(embed)}" class="w-full aspect-video border-0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        } else if (isRailbirdUrl(item.src)) {
+          body.innerHTML = `
+            <div class="w-full py-12 px-6 text-center bg-arena-950/90 flex flex-col items-center justify-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                <i data-lucide="play-circle" class="w-9 h-9"></i>
+              </div>
+              <div>
+                <div class="text-lg font-bold text-white">${escapeHtml(item.title || 'Railbird.ai Video')}</div>
+                <p class="text-sm text-slate-400 mt-1 max-w-md mx-auto">This highlight is hosted on Railbird.ai. Click below to watch the full video with Railbird's player.</p>
+              </div>
+              <a href="${escapeHtml(item.src)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-arena-950 font-bold text-sm transition shadow-lg">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+                Watch on Railbird.ai
+              </a>
+            </div>`;
         } else {
           body.innerHTML = `<video src="${escapeHtml(item.src)}" controls class="w-full max-h-[75vh]"></video>`;
         }
