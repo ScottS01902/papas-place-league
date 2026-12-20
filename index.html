@@ -327,7 +327,7 @@
           <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">8-Ball &amp; 9-Ball Division</span>
           <h2 class="text-2xl sm:text-3xl font-black text-white">Pool League Standings</h2>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div id="poolStandingsControls" class="flex flex-wrap items-center gap-2">
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input id="poolSearch" type="text" placeholder="Search player or team..." class="pl-9 pr-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
@@ -343,6 +343,20 @@
         </div>
       </div>
 
+      <!-- Pool Sub-Tabs -->
+      <div class="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+        <button type="button" id="poolSubTabStandings" data-pool-subtab="standings" class="px-4 py-2 rounded-xl text-sm font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-2">
+          <i data-lucide="trophy" class="w-4 h-4"></i>
+          Standings
+        </button>
+        <button type="button" id="poolSubTabRailbird" data-pool-subtab="railbird" class="px-4 py-2 rounded-xl text-sm font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10 flex items-center gap-2">
+          <i data-lucide="play-circle" class="w-4 h-4 text-sky-400"></i>
+          Railbird Videos
+          <span id="poolRailbirdCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">0</span>
+        </button>
+      </div>
+
+      <div id="poolStandingsPanel" class="space-y-6">
       <!-- Pool Chart -->
       <div class="glass-card rounded-2xl p-5">
         <div class="flex items-center justify-between mb-3">
@@ -376,6 +390,27 @@
             <tbody id="poolTableBody" class="divide-y divide-white/5"></tbody>
           </table>
         </div>
+      </div>
+      </div>
+
+      <!-- Pool Railbird Videos Sub-Tab -->
+      <div id="poolRailbirdPanel" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-sky-500/20">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0">
+              <i data-lucide="video" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Railbird.ai Match &amp; Practice Videos</h3>
+              <p class="text-xs text-slate-400">Every Railbird clip saved to the Gallery automatically shows up here too.</p>
+            </div>
+          </div>
+          <a href="https://railbird.ai/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-bold text-sky-300 transition shrink-0">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            Railbird.ai
+          </a>
+        </div>
+        <div id="poolRailbirdGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       </div>
     </section>
 
@@ -2332,6 +2367,67 @@
       return '';
     }
 
+
+    let activePoolSubTab = 'standings';
+
+    function setPoolSubTab(subtab) {
+      activePoolSubTab = subtab === 'railbird' ? 'railbird' : 'standings';
+      const standingsPanel = document.getElementById('poolStandingsPanel');
+      const railbirdPanel = document.getElementById('poolRailbirdPanel');
+      const controls = document.getElementById('poolStandingsControls');
+      const btnStandings = document.getElementById('poolSubTabStandings');
+      const btnRailbird = document.getElementById('poolSubTabRailbird');
+      if (standingsPanel) standingsPanel.classList.toggle('hidden', activePoolSubTab !== 'standings');
+      if (railbirdPanel) railbirdPanel.classList.toggle('hidden', activePoolSubTab !== 'railbird');
+      if (controls) controls.classList.toggle('hidden', activePoolSubTab !== 'standings');
+      if (btnStandings) {
+        btnStandings.className = activePoolSubTab === 'standings'
+          ? 'px-4 py-2 rounded-xl text-sm font-bold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-2'
+          : 'px-4 py-2 rounded-xl text-sm font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10 flex items-center gap-2';
+      }
+      if (btnRailbird) {
+        btnRailbird.className = activePoolSubTab === 'railbird'
+          ? 'px-4 py-2 rounded-xl text-sm font-bold transition bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center gap-2'
+          : 'px-4 py-2 rounded-xl text-sm font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10 flex items-center gap-2';
+      }
+      if (activePoolSubTab === 'standings' && activeTab === 'pool') renderPoolChart();
+      if (activePoolSubTab === 'railbird') renderPoolRailbirdVideos();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderPoolRailbirdVideos() {
+      const items = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+      const railbirdItems = items
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => item && item.type === 'video' && isRailbirdUrl(item.src));
+      const countEl = document.getElementById('poolRailbirdCount');
+      if (countEl) countEl.textContent = String(railbirdItems.length);
+      const grid = document.getElementById('poolRailbirdGrid');
+      if (!grid) return;
+      if (!railbirdItems.length) {
+        grid.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center col-span-full text-slate-400 text-sm">No Railbird videos yet. Add a Railbird link under <strong class="text-white">TD Stats Upload</strong> and it will appear in both Gallery and here automatically.</div>';
+        return;
+      }
+      grid.innerHTML = railbirdItems.map(({ item, idx }) => `
+        <button type="button" data-open-media="${idx}" class="text-left glass-card rounded-2xl overflow-hidden hover:border-sky-400/50 transition group">
+          <div class="h-44 bg-arena-900 flex flex-col items-center justify-center gap-2 text-sky-400 border-b border-white/10">
+            <i data-lucide="play-circle" class="w-12 h-12"></i>
+            <span class="text-xs font-bold uppercase tracking-wider">Watch on Railbird.ai</span>
+          </div>
+          <div class="p-4">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-400">Railbird Video</span>
+              <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
+            </div>
+            <div class="text-sm font-bold text-white group-hover:text-sky-300 transition truncate">${escapeHtml(item.title)}</div>
+          </div>
+        </button>
+      `).join('');
+      grid.querySelectorAll('[data-open-media]').forEach(btn => {
+        btn.addEventListener('click', () => openMediaModal(parseInt(btn.dataset.openMedia, 10)));
+      });
+    }
+
     function renderGallery() {
       const items = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
       const grid = document.getElementById('galleryGrid');
@@ -3162,6 +3258,8 @@
       });
 
       document.getElementById('exportPoolCsvBtn').addEventListener('click', () => {
+      document.getElementById('poolSubTabStandings')?.addEventListener('click', () => setPoolSubTab('standings'));
+      document.getElementById('poolSubTabRailbird')?.addEventListener('click', () => setPoolSubTab('railbird'));
         const rows = getFilteredPoolPlayers().map((p, i) => [i + 1, p.name, p.team, p.division, p.matches, p.wins, p.losses, p.winPct.toFixed(1) + '%', p.racksWon, p.breakRuns, p.points]);
         exportTableToCsv('pool_league_standings.csv', ['Rank', 'Player', 'Team', 'Division', 'MP', 'W', 'L', 'Win%', 'Racks', 'B&R', 'Points'], rows);
       });
