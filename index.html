@@ -73,6 +73,33 @@
     ::-webkit-scrollbar-track { background: #0d131c; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  
+    @keyframes pillBottleShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10% { transform: translate(-8px, -4px) rotate(-14deg); }
+      20% { transform: translate(8px, 3px) rotate(13deg); }
+      30% { transform: translate(-9px, 2px) rotate(-16deg); }
+      40% { transform: translate(9px, -5px) rotate(15deg); }
+      50% { transform: translate(-7px, 4px) rotate(-12deg); }
+      60% { transform: translate(7px, -3px) rotate(12deg); }
+      70% { transform: translate(-5px, -2px) rotate(-9deg); }
+      80% { transform: translate(5px, 2px) rotate(8deg); }
+      90% { transform: translate(-2px, 0) rotate(-3deg); }
+    }
+    @keyframes pillPopOut {
+      0% { transform: translateY(18px) scale(0.4); opacity: 0; }
+      50% { transform: translateY(-22px) scale(1.08); opacity: 1; }
+      100% { transform: translateY(-10px) scale(1); opacity: 1; }
+    }
+    .shaker-animating {
+      animation: pillBottleShake 0.45s ease-in-out infinite;
+      transform-origin: center 65%;
+    }
+    .pill-pop-1 { animation: pillPopOut 0.42s ease-out forwards; }
+    .pill-pop-2 { animation: pillPopOut 0.42s ease-out 0.08s forwards; }
+    .pill-pop-3 { animation: pillPopOut 0.42s ease-out 0.16s forwards; }
+    .pill-pop-4 { animation: pillPopOut 0.42s ease-out 0.24s forwards; }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -2421,6 +2448,62 @@
       if (!wrap.contains(ev.target)) menu.classList.add('hidden');
     });
 
+
+    function playPillRattleSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const times = [0.02, 0.14, 0.25, 0.37, 0.49, 0.62, 0.74, 0.87, 1.00, 1.13, 1.28, 1.44];
+        times.forEach((t, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520 + ((i * 173) % 420), ctx.currentTime + t);
+          osc.frequency.exponentialRampToValueAtTime(190, ctx.currentTime + t + 0.045);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + t);
+          gain.gain.linearRampToValueAtTime(0.11, ctx.currentTime + t + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + t);
+          osc.stop(ctx.currentTime + t + 0.06);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1850);
+      } catch (e) {}
+    }
+
+    function showPillShakerAnimation(onComplete) {
+      const modal = document.getElementById('pillShakerModal');
+      const wrap = document.getElementById('pillShakerBottleWrap');
+      const pop = document.getElementById('pillPopGroup');
+      const status = document.getElementById('pillShakerStatus');
+      if (!modal) {
+        if (typeof onComplete === 'function') onComplete();
+        return;
+      }
+      if (pop) pop.classList.add('hidden');
+      if (wrap) {
+        wrap.classList.remove('shaker-animating');
+        void wrap.offsetWidth;
+        wrap.classList.add('shaker-animating');
+      }
+      if (status) status.textContent = 'Shaking the Pills...';
+      modal.classList.remove('hidden');
+      playPillRattleSound();
+
+      setTimeout(() => {
+        if (wrap) wrap.classList.remove('shaker-animating');
+        if (pop) pop.classList.remove('hidden');
+        if (status) status.textContent = 'Pills Drawn!';
+      }, 1500);
+
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        if (typeof onComplete === 'function') onComplete();
+      }, 2000);
+    }
+
     function renderPoolNightUI() {
       const box = document.getElementById('poolNightActiveBox');
       if (!box) return;
@@ -3791,22 +3874,27 @@
         }
         const unique = [...new Set(names)];
         const div = document.getElementById('poolNightDivSelect').value || '8-Ball';
-        const shuffled = shuffleArray(unique);
-        poolNightSession = {
-          roster: unique,
-          division: div,
-          teamA: shuffled.slice(0, 2),
-          teamB: shuffled.slice(2, 4),
-          sitter: shuffled[4] || '',
-          lastLoserKept: '',
-          lastLoserSide: '',
-          racks: []
-        };
-        unique.forEach(n => ensurePoolPlayer(n, div));
-        document.getElementById('poolPillNotice').classList.add('hidden');
-        renderPoolNightUI();
-        renderAll();
-        showToast(`Pills drawn! ${poolNightSession.teamA.join(' & ')} vs. ${poolNightSession.teamB.join(' & ')}${poolNightSession.sitter ? ` (${poolNightSession.sitter} sits out)` : ''}`);
+        const btn = document.getElementById('poolDrawPillsBtn');
+        if (btn) btn.disabled = true;
+        showPillShakerAnimation(() => {
+          if (btn) btn.disabled = false;
+          const shuffled = shuffleArray(unique);
+          poolNightSession = {
+            roster: unique,
+            division: div,
+            teamA: shuffled.slice(0, 2),
+            teamB: shuffled.slice(2, 4),
+            sitter: shuffled[4] || '',
+            lastLoserKept: '',
+            lastLoserSide: '',
+            racks: []
+          };
+          unique.forEach(n => ensurePoolPlayer(n, div));
+          document.getElementById('poolPillNotice').classList.add('hidden');
+          renderPoolNightUI();
+          renderAll();
+          showToast(`Pills drawn! ${poolNightSession.teamA.join(' & ')} vs. ${poolNightSession.teamB.join(' & ')}${poolNightSession.sitter ? ` (${poolNightSession.sitter} sits out)` : ''}`);
+        });
       });
 
       function recordPoolRack(winningSide) {
@@ -4304,5 +4392,54 @@
       switchTab('overview');
     });
   </script>
+
+  <!-- Pill Shaker Bottle 2-Second Animation Modal -->
+  <div id="pillShakerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-8 max-w-xs w-full text-center border border-amber-500/40 shadow-2xl space-y-5">
+      <div class="relative h-44 flex items-end justify-center overflow-visible">
+        <!-- Popping Pills (shown at finale) -->
+        <div id="pillPopGroup" class="hidden absolute top-2 inset-x-0 flex items-center justify-center gap-2 pointer-events-none">
+          <span class="pill-pop-1 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-amber-100 to-amber-300 border-2 border-amber-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">1</span>
+          <span class="pill-pop-2 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-emerald-100 to-emerald-300 border-2 border-emerald-600 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">2</span>
+          <span class="pill-pop-3 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-sky-100 to-sky-300 border-2 border-sky-600 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">3</span>
+          <span class="pill-pop-4 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-rose-100 to-rose-300 border-2 border-rose-600 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">4</span>
+        </div>
+        <!-- Leather Pool Pill Shaker Bottle SVG -->
+        <div id="pillShakerBottleWrap" class="shaker-animating">
+          <svg width="110" height="145" viewBox="0 0 110 145" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Pool pill shaker bottle">
+            <defs>
+              <linearGradient id="bottleLeather" x1="15" y1="20" x2="95" y2="140" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8B4513"/>
+                <stop offset="45%" stop-color="#5C2D0C"/>
+                <stop offset="100%" stop-color="#2E1505"/>
+              </linearGradient>
+              <linearGradient id="bottleRim" x1="25" y1="0" x2="85" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#D97706"/>
+                <stop offset="50%" stop-color="#FDE68A"/>
+                <stop offset="100%" stop-color="#B45309"/>
+              </linearGradient>
+            </defs>
+            <!-- Bottle opening & rim -->
+            <ellipse cx="55" cy="18" rx="22" ry="7" fill="#1E0E03" stroke="url(#bottleRim)" stroke-width="3"/>
+            <!-- Bottle neck -->
+            <path d="M33 18 L30 42 C30 48 22 55 20 68 L16 122 C16 132 33 139 55 139 C77 139 94 132 94 122 L90 68 C88 55 80 48 80 42 L77 18 Z" fill="url(#bottleLeather)" stroke="#A16207" stroke-width="1.5"/>
+            <!-- Subtle stitched leather bands -->
+            <path d="M30 42 Q55 48 80 42" stroke="#D97706" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="4 3"/>
+            <path d="M18 112 Q55 121 92 112" stroke="#D97706" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="4 3"/>
+            <!-- Highlight sheen -->
+            <path d="M31 66 C28 84 27 104 28 119" stroke="#FBBF24" stroke-opacity="0.25" stroke-width="5" stroke-linecap="round"/>
+            <!-- Center crest -->
+            <circle cx="55" cy="86" r="16" fill="#1E0E03" fill-opacity="0.65" stroke="#F59E0B" stroke-width="1.5"/>
+            <text x="55" y="91" text-anchor="middle" fill="#FDE68A" font-size="13" font-weight="900" font-family="sans-serif">PP</text>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div id="pillShakerStatus" class="text-lg font-black text-white tracking-tight">Shaking the Pills...</div>
+        <div class="text-xs text-amber-300/90 mt-1">Drawing tonight's Pool teams</div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
