@@ -437,6 +437,14 @@
             Railbird.ai
           </a>
         </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="railbirdFilterAll" onclick="setRailbirdFilter('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-sky-500/20 text-sky-300 border border-sky-500/40">
+            All Videos <span id="railbirdFilterAllCount" class="ml-1 opacity-80">(0)</span>
+          </button>
+          <button type="button" id="railbirdFilterSotn" onclick="setRailbirdFilter('shot_of_the_night')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10">
+            🔥 Shot of the Night <span id="railbirdFilterSotnCount" class="ml-1 opacity-80">(0)</span>
+          </button>
+        </div>
         <div id="poolRailbirdGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       </div>
     </section>
@@ -661,7 +669,13 @@
             <i data-lucide="shield-check" class="w-4 h-4"></i>
             Admin Mode Unlocked — Changes publish live
           </span>
-          <button id="lockAdminBtn" type="button" class="text-slate-300 hover:text-white font-bold underline">Lock Panel</button>
+          <div class="flex items-center gap-3">
+            <button id="downloadBackupBtn" type="button" onclick="downloadLeagueBackup()" class="px-3 py-1 rounded-lg bg-arena-900 hover:bg-arena-800 border border-emerald-500/30 text-emerald-300 font-bold text-[11px] flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Download Backup
+            </button>
+            <button id="lockAdminBtn" type="button" class="text-slate-300 hover:text-white font-bold underline">Lock Panel</button>
+          </div>
         </div>
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -912,7 +926,13 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span id="poolSessionStatus" class="text-[11px] text-slate-400">0 racks logged tonight.</span>
-            <button id="poolUndoRackBtn" type="button" disabled class="px-3 py-1 rounded-lg bg-arena-800 hover:bg-arena-700 disabled:opacity-40 border border-white/10 text-[11px] font-bold text-slate-300 transition">Undo Last Rack</button>
+            <div class="flex items-center gap-2">
+              <button id="copyPoolRecapBtn" type="button" onclick="copyPoolNightRecap()" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-[11px] font-bold text-sky-300 transition flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                Copy Recap Text
+              </button>
+              <button id="poolUndoRackBtn" type="button" disabled class="px-3 py-1 rounded-lg bg-arena-800 hover:bg-arena-700 disabled:opacity-40 border border-white/10 text-[11px] font-bold text-slate-300 transition">Undo Last Rack</button>
+            </div>
           </div>
         </div>
 
@@ -922,9 +942,13 @@
             <i data-lucide="video" class="w-3.5 h-3.5"></i>
             Tie In Railbird.ai Highlight Clip
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <input id="railbirdClipTitle" type="text" placeholder="Clip caption (e.g. Rob W 6-Ball Run)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
             <input id="railbirdClipUrl" type="url" placeholder="Paste Railbird.ai share link" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <select id="railbirdClipCategory" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500">
+              <option value="general">Standard Highlight</option>
+              <option value="shot_of_the_night">🔥 Shot of the Night</option>
+            </select>
             <button id="saveRailbirdClipBtn" type="button" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 text-xs font-bold transition">Save Link to Gallery</button>
           </div>
         </div>
@@ -1016,6 +1040,10 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="newMediaUrl" type="url" placeholder="Paste photo URL or YouTube/Vimeo/MP4 video link" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <select id="newMediaCategory" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500 sm:col-span-2">
+            <option value="general">Category: Standard Highlight</option>
+            <option value="shot_of_the_night">Category: 🔥 Shot of the Night</option>
+          </select>
           <label id="newMediaFileWrap" class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-bold text-emerald-300 cursor-pointer transition">
             <i data-lucide="image-plus" class="w-4 h-4"></i>
             <span id="newMediaFileLabel">Upload Photo(s) from Device</span>
@@ -1058,6 +1086,7 @@
               <option value="">No photos or videos saved yet</option>
             </select>
             <div class="flex items-center gap-2 shrink-0">
+              <button id="settingsToggleSotnBtn" type="button" onclick="toggleSelectedMediaSotn()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-bold text-amber-300 transition">🔥 Shot of Night</button>
               <button id="settingsViewMediaBtn" type="button" class="px-3 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-emerald-400 transition">View</button>
               <button id="settingsRemoveMediaBtn" type="button" class="px-3 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-rose-400 transition">Remove</button>
             </div>
@@ -2231,6 +2260,104 @@
         });
     }
 
+
+    function downloadLeagueBackup() {
+      try {
+        const d = new Date();
+        const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `papas_place_backup_${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup JSON downloaded!');
+      } catch (e) {
+        showToast('Could not create backup file.');
+      }
+    }
+
+    function copyPoolNightRecap() {
+      const racks = Array.isArray(poolNightSession.racks) ? poolNightSession.racks : [];
+      if (!racks.length) {
+        showToast('Log at least one rack first to copy a recap!');
+        return;
+      }
+      const tally = {};
+      const ensure = (n) => { if (!tally[n]) tally[n] = { wins: 0, bonuses: 0, pts: 0 }; };
+      racks.forEach(r => {
+        (r.winners || []).forEach(n => { ensure(n); tally[n].wins += 1; tally[n].pts += 3; });
+        (r.losers || []).forEach(n => ensure(n));
+        if (r.bonusPlayer) { ensure(r.bonusPlayer); tally[r.bonusPlayer].bonuses += 1; tally[r.bonusPlayer].pts += 2; }
+      });
+      const ranked = Object.entries(tally).sort((a, b) => b[1].pts - a[1].pts || b[1].wins - a[1].wins);
+      const leaderRow = [...(state.poolPlayers || [])].filter(p => (p.points || 0) > 0).sort((a, b) => (b.points || 0) - (a.points || 0))[0];
+      const lines = [
+        `🎱 Papa's Place ${poolNightSession.division || 'Pool'} Night Recap`,
+        `Racks Played: ${racks.length}`,
+        '',
+        ...ranked.map(([name, s], i) => `${i + 1}. ${name}: ${s.wins}W • ${s.pts} pts${s.bonuses ? ` (${s.bonuses} B&R/8-OTB)` : ''}`)
+      ];
+      if (leaderRow) lines.push('', `🏆 Season Leader: ${leaderRow.name} (${leaderRow.points} pts)`);
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Pool night recap copied to clipboard!')).catch(() => fallbackCopyText(text));
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Pool night recap copied!'); } catch (e) { window.prompt('Copy recap text:', text); }
+      ta.remove();
+    }
+
+    function getPoolBadgesMap() {
+      const arr = Array.isArray(state.poolPlayers) ? state.poolPlayers : [];
+      const active = arr.filter(p => (p.matches || 0) > 0);
+      const map = {};
+      const add = (name, badge) => { if (!name) return; if (!map[name]) map[name] = []; map[name].push(badge); };
+      if (!active.length) return map;
+      const topPts = Math.max(...active.map(p => p.points || 0));
+      if (topPts > 0) active.filter(p => (p.points || 0) === topPts).slice(0, 1).forEach(p => add(p.name, { icon: '👑', label: 'Points Leader' }));
+      const topBR = Math.max(...active.map(p => p.breakRuns || 0));
+      if (topBR > 0) active.filter(p => (p.breakRuns || 0) === topBR).slice(0, 1).forEach(p => add(p.name, { icon: '🎱', label: 'B&R King' }));
+      const topPct = Math.max(...active.map(p => p.winPct || 0));
+      if (topPct > 0) active.filter(p => (p.winPct || 0) === topPct && (p.matches || 0) >= 2).slice(0, 1).forEach(p => add(p.name, { icon: '🔥', label: 'Hot Streak' }));
+      return map;
+    }
+
+    function getPokerBadgesMap() {
+      const arr = Array.isArray(state.pokerPlayers) ? state.pokerPlayers : [];
+      const map = {};
+      const add = (name, badge) => { if (!name) return; if (!map[name]) map[name] = []; map[name].push(badge); };
+      if (!arr.length) return map;
+      const topMoney = Math.max(...arr.map(p => p.totalWinnings || 0));
+      if (topMoney > 0) arr.filter(p => (p.totalWinnings || 0) === topMoney).slice(0, 1).forEach(p => add(p.name, { icon: '💰', label: 'Money Leader' }));
+      const topWins = Math.max(...arr.map(p => p.wins || 0));
+      if (topWins > 0) arr.filter(p => (p.wins || 0) === topWins).slice(0, 1).forEach(p => add(p.name, { icon: '🏆', label: 'Most Wins' }));
+      const roiPool = arr.filter(p => (p.events || 0) >= 3);
+      if (roiPool.length) {
+        const topRoi = Math.max(...roiPool.map(p => p.roi || 0));
+        if (topRoi > 0) roiPool.filter(p => (p.roi || 0) === topRoi).slice(0, 1).forEach(p => add(p.name, { icon: '📈', label: 'Top ROI' }));
+      }
+      return map;
+    }
+
+    function renderBadgesHtml(badges) {
+      if (!badges || !badges.length) return '';
+      return badges.map(b => `<span title="${escapeHtml(b.label)}" class="ml-1 text-xs align-middle cursor-help">${b.icon}</span>`).join('');
+    }
+
     function renderPoolTable() {
       const rows = getFilteredPoolPlayers();
       const tbody = document.getElementById('poolTableBody');
@@ -2238,10 +2365,11 @@
         tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No pool players match your filter.</td></tr>`;
         return;
       }
+      const poolBadges = getPoolBadgesMap();
       tbody.innerHTML = rows.map((p, idx) => `
         <tr class="hover:bg-white/[0.03] transition">
           <td class="py-3 px-4 font-bold text-slate-400">${idx + 1}</td>
-          <td class="py-3 px-4 font-bold text-white"><button type="button" data-player-name="${escapeHtml(p.name)}" class="player-link hover:text-emerald-400 underline decoration-white/20 underline-offset-4 transition text-left">${escapeHtml(p.name)}</button></td>
+          <td class="py-3 px-4 font-bold text-white"><button type="button" data-player-name="${escapeHtml(p.name)}" class="player-link hover:text-emerald-400 underline decoration-white/20 underline-offset-4 transition text-left">${escapeHtml(p.name)}</button>${renderBadgesHtml(poolBadges[p.name])}</td>
           <td class="py-3 px-4 text-slate-300">${escapeHtml(p.team || '—')}</td>
           <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/15 text-emerald-300">${escapeHtml(p.division || 'Open')}</span></td>
           <td class="py-3 px-4 text-right text-slate-300">${p.matches}</td>
@@ -2473,7 +2601,7 @@
       } catch (e) {}
     }
 
-    function showPillShakerAnimation(onComplete) {
+    function showPillShakerAnimation(onComplete, durationMs = 2000, shakingText = 'Shaking the Pills...', doneText = 'Pills Drawn!') {
       const modal = document.getElementById('pillShakerModal');
       const wrap = document.getElementById('pillShakerBottleWrap');
       const pop = document.getElementById('pillPopGroup');
@@ -2488,20 +2616,20 @@
         void wrap.offsetWidth;
         wrap.classList.add('shaker-animating');
       }
-      if (status) status.textContent = 'Shaking the Pills...';
+      if (status) status.textContent = shakingText;
       modal.classList.remove('hidden');
       playPillRattleSound();
 
       setTimeout(() => {
         if (wrap) wrap.classList.remove('shaker-animating');
         if (pop) pop.classList.remove('hidden');
-        if (status) status.textContent = 'Pills Drawn!';
-      }, 1500);
+        if (status) status.textContent = doneText;
+      }, Math.max(400, durationMs - 450));
 
       setTimeout(() => {
         modal.classList.add('hidden');
         if (typeof onComplete === 'function') onComplete();
-      }, 2000);
+      }, durationMs);
     }
 
     function renderPoolNightUI() {
@@ -2559,10 +2687,11 @@
         tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">No poker players match your search.</td></tr>`;
         return;
       }
+      const pokerBadges = getPokerBadgesMap();
       tbody.innerHTML = rows.map((p, idx) => `
         <tr class="hover:bg-white/[0.03] transition whitespace-nowrap">
           <td class="py-3 px-3 font-bold text-slate-400">${idx + 1}</td>
-          <td class="py-3 px-3 font-bold text-white"><button type="button" data-player-name="${escapeHtml(p.name)}" class="player-link hover:text-emerald-400 underline decoration-white/20 underline-offset-4 transition text-left">${escapeHtml(p.name)}</button></td>
+          <td class="py-3 px-3 font-bold text-white"><button type="button" data-player-name="${escapeHtml(p.name)}" class="player-link hover:text-emerald-400 underline decoration-white/20 underline-offset-4 transition text-left">${escapeHtml(p.name)}</button>${renderBadgesHtml(pokerBadges[p.name])}</td>
           <td class="py-3 px-3 text-right text-slate-300">${p.buyins ?? 0}</td>
           <td class="py-3 px-3 text-right text-rose-400 font-semibold">${Math.round(Number(p.hits ?? 0))}</td>
           <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(p.totalCost)}</td>
@@ -2713,34 +2842,83 @@
       } catch (e) {}
     }
 
-    function renderPoolRailbirdVideos() {
-      const items = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
-      const railbirdItems = items
-        .map((item, idx) => ({ item, idx }))
-        .filter(({ item }) => item && item.type === 'video' && isRailbirdUrl(item.src));
-      const countEl = document.getElementById('poolRailbirdCount');
-      if (countEl) countEl.textContent = String(railbirdItems.length);
-      const grid = document.getElementById('poolRailbirdGrid');
-      if (!grid) return;
-      if (!railbirdItems.length) {
-        grid.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center col-span-full text-slate-400 text-sm">No Railbird videos yet. Add a Railbird link under <strong class="text-white">TD Stats Upload</strong> and it will appear in both Gallery and here automatically.</div>';
+    let activeRailbirdFilter = 'all';
+
+    function setRailbirdFilter(filter) {
+      activeRailbirdFilter = filter === 'shot_of_the_night' ? 'shot_of_the_night' : 'all';
+      renderPoolRailbirdVideos();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleSelectedMediaSotn() {
+      const dd = document.getElementById('settingsMediaDropdown');
+      if (!dd || dd.value === '') {
+        showToast('Select a saved photo or video first.');
         return;
       }
-      grid.innerHTML = railbirdItems.map(({ item, idx }) => `
-        <button type="button" data-open-media="${idx}" class="text-left glass-card rounded-2xl overflow-hidden hover:border-sky-400/50 transition group">
-          <div class="h-44 bg-arena-900 flex flex-col items-center justify-center gap-2 text-sky-400 border-b border-white/10">
+      const idx = parseInt(dd.value, 10);
+      const item = (state.mediaGallery || [])[idx];
+      if (!item) return;
+      item.category = item.category === 'shot_of_the_night' ? 'general' : 'shot_of_the_night';
+      saveState(true);
+      renderAll();
+      showToast(item.category === 'shot_of_the_night' ? 'Tagged as 🔥 Shot of the Night!' : 'Removed Shot of the Night tag.');
+    }
+
+    function renderPoolRailbirdVideos() {
+      const items = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+      const allRailbird = items
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => item && item.type === 'video' && isRailbirdUrl(item.src));
+      const sotnRailbird = allRailbird.filter(({ item }) => item.category === 'shot_of_the_night');
+      const shown = activeRailbirdFilter === 'shot_of_the_night' ? sotnRailbird : allRailbird;
+
+      const countEl = document.getElementById('poolRailbirdCount');
+      if (countEl) countEl.textContent = String(allRailbird.length);
+      const allCnt = document.getElementById('railbirdFilterAllCount');
+      if (allCnt) allCnt.textContent = `(${allRailbird.length})`;
+      const sotnCnt = document.getElementById('railbirdFilterSotnCount');
+      if (sotnCnt) sotnCnt.textContent = `(${sotnRailbird.length})`;
+
+      const btnAll = document.getElementById('railbirdFilterAll');
+      const btnSotn = document.getElementById('railbirdFilterSotn');
+      if (btnAll) {
+        btnAll.className = activeRailbirdFilter === 'all'
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-sky-500/20 text-sky-300 border border-sky-500/40'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10';
+      }
+      if (btnSotn) {
+        btnSotn.className = activeRailbirdFilter === 'shot_of_the_night'
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10';
+      }
+
+      const grid = document.getElementById('poolRailbirdGrid');
+      if (!grid) return;
+      if (!shown.length) {
+        grid.innerHTML = activeRailbirdFilter === 'shot_of_the_night'
+          ? '<div class="glass-card rounded-2xl p-8 text-center col-span-full text-slate-400 text-sm">No <strong class="text-amber-300">Shot of the Night</strong> clips tagged yet. Tag any Railbird video under <strong class="text-white">TD Stats Upload → Saved Media</strong> or add a new clip with the category set to 🔥 Shot of the Night.</div>'
+          : '<div class="glass-card rounded-2xl p-8 text-center col-span-full text-slate-400 text-sm">No Railbird videos yet. Add a Railbird link under <strong class="text-white">TD Stats Upload</strong> and it will appear in both Gallery and here automatically.</div>';
+        return;
+      }
+      grid.innerHTML = shown.map(({ item, idx }) => {
+        const isSotn = item.category === 'shot_of_the_night';
+        return `
+        <button type="button" data-open-media="${idx}" class="text-left glass-card rounded-2xl overflow-hidden ${isSotn ? 'border border-amber-500/40 hover:border-amber-400/70' : 'hover:border-sky-400/50'} transition group">
+          <div class="h-44 bg-arena-900 flex flex-col items-center justify-center gap-2 ${isSotn ? 'text-amber-400' : 'text-sky-400'} border-b border-white/10 relative">
+            ${isSotn ? '<span class="absolute top-2.5 right-2.5 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300">🔥 Shot of the Night</span>' : ''}
             <i data-lucide="play-circle" class="w-12 h-12"></i>
             <span class="text-xs font-bold uppercase tracking-wider">Watch on Railbird.ai</span>
           </div>
           <div class="p-4">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-400">Railbird Video</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isSotn ? 'bg-amber-500/15 text-amber-300' : 'bg-sky-500/15 text-sky-400'}">${isSotn ? 'Shot of the Night' : 'Railbird Video'}</span>
               <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
             </div>
-            <div class="text-sm font-bold text-white group-hover:text-sky-300 transition truncate">${escapeHtml(item.title)}</div>
+            <div class="text-sm font-bold text-white ${isSotn ? 'group-hover:text-amber-300' : 'group-hover:text-sky-300'} transition truncate">${escapeHtml(item.title)}</div>
           </div>
-        </button>
-      `).join('');
+        </button>`;
+      }).join('');
       grid.querySelectorAll('[data-open-media]').forEach(btn => {
         btn.addEventListener('click', () => openMediaModal(parseInt(btn.dataset.openMedia, 10)));
       });
@@ -2767,7 +2945,7 @@
                 ${thumb}
                 <div class="p-4">
                   <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isRailbird ? 'bg-sky-500/15 text-sky-400' : (isVideo ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400')}">${isRailbird ? 'Railbird Video' : (isVideo ? 'Video' : 'Photo')}</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${item.category === 'shot_of_the_night' ? 'bg-amber-500/20 text-amber-300' : (isRailbird ? 'bg-sky-500/15 text-sky-400' : (isVideo ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'))}">${item.category === 'shot_of_the_night' ? '🔥 Shot of the Night' : (isRailbird ? 'Railbird Video' : (isVideo ? 'Video' : 'Photo'))}</span>
                     <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
                   </div>
                   <div class="text-sm font-bold text-white group-hover:text-amber-300 transition truncate">${escapeHtml(item.title)}</div>
@@ -3974,10 +4152,12 @@
         const oldSitterPartner = team.find(n => n !== oldKept) || team[0];
         if (side === 'A') poolNightSession.teamA = [oldSitterPartner, newKept];
         else poolNightSession.teamB = [oldSitterPartner, newKept];
-        poolNightSession.sitter = oldKept;
-        poolNightSession.lastLoserKept = newKept;
-        document.getElementById('poolPillNoticeText').textContent = `Swapped! ${oldSitterPartner} pairs with ${newKept} • ${oldKept} sits out.`;
-        renderPoolNightUI();
+        showPillShakerAnimation(() => {
+          poolNightSession.sitter = oldKept;
+          poolNightSession.lastLoserKept = newKept;
+          document.getElementById('poolPillNoticeText').textContent = `Swapped! ${oldSitterPartner} pairs with ${newKept} • ${oldKept} sits out.`;
+          renderPoolNightUI();
+        }, 1200, 'Shaking Next Pill...', 'Player Swapped!');
       });
 
       document.getElementById('poolUndoRackBtn').addEventListener('click', () => {
@@ -4145,13 +4325,14 @@
             const caption = baseTitle
               ? (total > 1 ? `${baseTitle} (${idx + 1})` : baseTitle)
               : ph.name.replace(/\.[^.]+$/, '') || 'Tournament Night Photo';
-            state.mediaGallery.unshift({
+            const category = document.getElementById('railbirdClipCategory')?.value || 'general';
+        state.mediaGallery.unshift({
               id: 'med_' + Date.now() + '_' + idx,
               type: 'photo',
               title: caption,
               date,
               src: ph.src
-            });
+            , category });
           });
           pendingMediaPhotos = [];
           document.getElementById('newMediaTitle').value = '';
@@ -4171,7 +4352,8 @@
           showToast(type === 'video' ? 'Please paste a YouTube, Vimeo, or MP4 video link.' : 'Please upload one or more photos or paste an image URL.');
           return;
         }
-        state.mediaGallery.unshift({ id: 'med_' + Date.now(), type, title, date, src });
+        const category = document.getElementById('newMediaCategory')?.value || 'general';
+        state.mediaGallery.unshift({ id: 'med_' + Date.now(), type, title, date, src, category });
         document.getElementById('newMediaTitle').value = '';
         document.getElementById('newMediaDate').value = '';
         document.getElementById('newMediaUrl').value = '';
