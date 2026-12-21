@@ -588,6 +588,21 @@
           + Add Photos / Videos
         </button>
       </div>
+      <div id="fullPhotoAlbumBanner" class="hidden glass-card rounded-2xl p-5 border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-arena-900/80 to-sky-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+            <i data-lucide="images" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="text-base font-black text-white">Full League Photo Album</div>
+            <p class="text-xs text-slate-300 mt-0.5">Browse all tournament night photos in full resolution without size limits.</p>
+          </div>
+        </div>
+        <a id="fullPhotoAlbumLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition shrink-0 shadow-lg">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span id="fullPhotoAlbumLinkText">View Full Photo Album</span>
+        </a>
+      </div>
       <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -962,10 +977,33 @@
           </label>
         </div>
         <div class="flex items-center justify-between gap-3">
-          <p id="newMediaStatus" class="text-[11px] text-slate-400">Photos resize automatically for fast loading in Upstash. For videos, paste a YouTube, Vimeo, or MP4 link.</p>
+          <div>
+            <p id="newMediaStatus" class="text-[11px] text-slate-400">Best for highlights &amp; ~15–25 photos. For 100+ photos, use a shared Google Photos album link.</p>
+            <p id="storageUsageMeter" class="text-[11px] font-semibold text-slate-300 mt-0.5"></p>
+          </div>
           <button id="saveMediaItemBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition shrink-0">
             Add to Gallery
           </button>
+        </div>
+        <div class="pt-3 border-t border-white/10 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="setPhotoAlbumUrl" class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <i data-lucide="images" class="w-3.5 h-3.5"></i>
+              Shared Full Photo Album Link (Google Photos / Drive)
+            </label>
+            <span class="text-[11px] text-slate-400">Best for 100+ photos</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="setPhotoAlbumUrl" type="url" placeholder="https://photos.app.goo.gl/..." class="sm:col-span-2 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+            <input id="setPhotoAlbumLabel" type="text" placeholder="Button label (optional)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] text-slate-400">Shows a prominent <strong class="text-white">View Full Photo Album</strong> card at the top of the Gallery tab.</p>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="clearPhotoAlbumBtn" type="button" class="px-3 py-1.5 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-semibold text-slate-300 transition">Clear</button>
+              <button id="savePhotoAlbumBtn" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition">Save Album Link</button>
+            </div>
+          </div>
         </div>
         <div id="settingsMediaList" class="pt-3 border-t border-white/10">
           <div class="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -1582,6 +1620,8 @@
         heroSubtext: 'Official standings, player stats, and weekly results for both our 8-Ball/9-Ball Pool Division and No-Limit Hold\'em Poker League—powered by direct exports from The Tournament Director.',
         announcement: 'Thursday Night NLH #12 Holiday Bounty is this week at 7:30 PM — $40 buy-in + $10 bounty!',
         heroImage: '',
+        photoAlbumUrl: '',
+        photoAlbumLabel: 'View Full Photo Album',
         poolRulesTitle: 'Pool Division (Tuesdays @ 7:00 PM)',
         poolRulesText: '5-player rotating teams with pool pills. Rack win = +3 pts for each winning teammate, Break & Run / 8-on-the-Break = +2 bonus pts, Loss = 0 pts (Win % tracked).',
         poolHandicaps: 'Divisions: Open 8-Ball & Open 9-Ball. Handicaps: Skill Levels 3–7 (higher-ranked players spot 1–2 racks in race-to-5/7).',
@@ -1704,8 +1744,21 @@
           if (lockEl) lockEl.classList.remove('hidden');
           if (contentEl) contentEl.classList.add('hidden');
           showToast('Invalid Admin PIN — changes were not published.');
+        } else if (res.status === 413) {
+          showToast('Too large to save online! Changes were NOT saved — link a Google Photos album for big sets.');
+          alert('Save failed (Upload Too Large):\n\nYour site data exceeded the server size limit, so these changes were NOT saved to the database. For large batches of photos (20+), upload them to a shared Google Photos album and add the album link instead.');
+        } else {
+          let errMsg = `Save failed (HTTP ${res.status})`;
+          try {
+            const j = await res.json();
+            if (j && j.error) errMsg = j.error;
+          } catch (e) {}
+          showToast(errMsg);
+          alert('Could not publish changes online:\n\n' + errMsg);
         }
-      } catch (e) {}
+      } catch (e) {
+        showToast('Network error — changes were NOT saved online.');
+      }
     }
 
     function showToast(msg) {
@@ -1914,6 +1967,8 @@
       renderTourneyReports();
       renderGallery();
       renderPoolRailbirdVideos();
+      updateStorageUsageMeter();
+      renderFullPhotoAlbumBanner();
       renderChampionSpotlight();
       renderMergePlayerDropdowns();
       if (activeTab === 'pool') renderPoolChart();
@@ -2394,6 +2449,63 @@
       if (activePoolSubTab === 'standings' && activeTab === 'pool') renderPoolChart();
       if (activePoolSubTab === 'railbird') renderPoolRailbirdVideos();
       if (window.lucide) lucide.createIcons();
+    }
+
+
+
+    function renderFullPhotoAlbumBanner() {
+      const cfg = { ...DEFAULT_DATA.siteSettings, ...(state.siteSettings || {}) };
+      const url = String(cfg.photoAlbumUrl || '').trim();
+      const label = String(cfg.photoAlbumLabel || 'View Full Photo Album').trim() || 'View Full Photo Album';
+      const banner = document.getElementById('fullPhotoAlbumBanner');
+      const link = document.getElementById('fullPhotoAlbumLink');
+      const linkText = document.getElementById('fullPhotoAlbumLinkText');
+      const urlInput = document.getElementById('setPhotoAlbumUrl');
+      const labelInput = document.getElementById('setPhotoAlbumLabel');
+      if (urlInput && document.activeElement !== urlInput) urlInput.value = url;
+      if (labelInput && document.activeElement !== labelInput) labelInput.value = (cfg.photoAlbumLabel || '');
+      if (banner && link) {
+        if (url) {
+          link.href = url;
+          if (linkText) linkText.textContent = label;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+    }
+
+    function savePhotoAlbumSettings() {
+      const url = (document.getElementById('setPhotoAlbumUrl')?.value || '').trim();
+      const label = (document.getElementById('setPhotoAlbumLabel')?.value || '').trim() || 'View Full Photo Album';
+      if (url && !/^https?:\/\//i.test(url)) {
+        showToast('Please enter a valid link starting with https://');
+        return;
+      }
+      state.siteSettings = { ...(state.siteSettings || {}), photoAlbumUrl: url, photoAlbumLabel: label };
+      renderFullPhotoAlbumBanner();
+      saveState(true);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateStorageUsageMeter() {
+      const el = document.getElementById('storageUsageMeter');
+      if (!el) return;
+      try {
+        const bytes = new Blob([JSON.stringify(state)]).size;
+        const mb = bytes / (1024 * 1024);
+        const pct = Math.min(100, Math.round((mb / 4.5) * 100));
+        if (mb >= 3.5) {
+          el.className = 'text-[11px] font-bold text-rose-400 mt-0.5';
+          el.textContent = `Storage nearly full: ${mb.toFixed(1)} MB / ~4.5 MB safe limit (${pct}%) — avoid adding more direct photos.`;
+        } else if (mb >= 2.0) {
+          el.className = 'text-[11px] font-semibold text-amber-400 mt-0.5';
+          el.textContent = `Storage used: ${mb.toFixed(1)} MB / ~4.5 MB safe limit (${pct}%)`;
+        } else {
+          el.className = 'text-[11px] font-semibold text-emerald-400 mt-0.5';
+          el.textContent = `Storage used: ${mb.toFixed(1)} MB / ~4.5 MB safe limit (${pct}%)`;
+        }
+      } catch (e) {}
     }
 
     function renderPoolRailbirdVideos() {
@@ -3261,6 +3373,14 @@
 
       document.getElementById('poolSubTabStandings')?.addEventListener('click', () => setPoolSubTab('standings'));
     document.getElementById('poolSubTabRailbird')?.addEventListener('click', () => setPoolSubTab('railbird'));
+    document.getElementById('savePhotoAlbumBtn')?.addEventListener('click', savePhotoAlbumSettings);
+    document.getElementById('clearPhotoAlbumBtn')?.addEventListener('click', () => {
+      const u = document.getElementById('setPhotoAlbumUrl');
+      const l = document.getElementById('setPhotoAlbumLabel');
+      if (u) u.value = '';
+      if (l) l.value = '';
+      savePhotoAlbumSettings();
+    });
     document.getElementById('exportPoolCsvBtn').addEventListener('click', () => {
         const rows = getFilteredPoolPlayers().map((p, i) => [i + 1, p.name, p.team, p.division, p.matches, p.wins, p.losses, p.winPct.toFixed(1) + '%', p.racksWon, p.breakRuns, p.points]);
         exportTableToCsv('pool_league_standings.csv', ['Rank', 'Player', 'Team', 'Division', 'MP', 'W', 'L', 'Win%', 'Racks', 'B&R', 'Points'], rows);

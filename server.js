@@ -12,7 +12,13 @@ const REDIS_KEY = 'papas_place_league_v1';
 const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'league.json');
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '8mb' }));
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Upload too large for the database (max ~8 MB total). Please link a Google Photos album for large photo sets.' });
+  }
+  next(err);
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 function useUpstash() {
