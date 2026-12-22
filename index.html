@@ -1728,6 +1728,7 @@
       sitter: '',
       lastLoserKept: '',
       lastLoserSide: '',
+      drawnPills: {},
       racks: []
     };
     let selectedReportIdx = 0;
@@ -2601,7 +2602,7 @@
       } catch (e) {}
     }
 
-    function showPillShakerAnimation(onComplete, durationMs = 2000, shakingText = 'Shaking the Pills...', doneText = 'Pills Drawn!') {
+    function showPillShakerAnimation(onComplete, durationMs = 2000, shakingText = 'Shaking the Pills...', doneText = 'Pills Drawn!', pillList = null) {
       const modal = document.getElementById('pillShakerModal');
       const wrap = document.getElementById('pillShakerBottleWrap');
       const pop = document.getElementById('pillPopGroup');
@@ -2610,7 +2611,25 @@
         if (typeof onComplete === 'function') onComplete();
         return;
       }
-      if (pop) pop.classList.add('hidden');
+      if (pop) {
+        pop.classList.add('hidden');
+        const colors = [
+          'from-amber-100 to-amber-300 border-amber-500',
+          'from-emerald-100 to-emerald-300 border-emerald-600',
+          'from-sky-100 to-sky-300 border-sky-600',
+          'from-rose-100 to-rose-300 border-rose-600',
+          'from-violet-100 to-violet-300 border-violet-600'
+        ];
+        const items = (Array.isArray(pillList) && pillList.length)
+          ? pillList.slice(0, 6)
+          : [{ name: '', pill: 1 }, { name: '', pill: 2 }, { name: '', pill: 3 }, { name: '', pill: 4 }];
+        pop.innerHTML = items.map((it, i) => `
+          <div class="pill-pop-${(i % 4) + 1} opacity-0 flex flex-col items-center gap-0.5">
+            <span class="w-9 h-9 rounded-full bg-gradient-to-br ${colors[i % colors.length]} border-2 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">${escapeHtml(String(it.pill))}</span>
+            ${it.name ? `<span class="text-[10px] font-bold text-white bg-black/70 px-1.5 py-0.5 rounded max-w-[64px] truncate">${escapeHtml(it.name)}</span>` : ''}
+          </div>
+        `).join('');
+      }
       if (wrap) {
         wrap.classList.remove('shaker-animating');
         void wrap.offsetWidth;
@@ -2644,9 +2663,15 @@
         return;
       }
       box.classList.remove('hidden');
-      document.getElementById('poolTeamADisplay').textContent = poolNightSession.teamA.join(' & ');
-      document.getElementById('poolTeamBDisplay').textContent = poolNightSession.teamB.join(' & ');
-      document.getElementById('poolSitterDisplay').textContent = poolNightSession.sitter || 'None (4 players)';
+      const fmtPill = (n) => {
+        const num = poolNightSession.drawnPills && poolNightSession.drawnPills[n];
+        return num
+          ? `${escapeHtml(n)} <span class="inline-flex items-center justify-center px-1.5 py-0.5 ml-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-black">#${num}</span>`
+          : escapeHtml(n);
+      };
+      document.getElementById('poolTeamADisplay').innerHTML = poolNightSession.teamA.map(fmtPill).join(' <span class="text-slate-500 mx-0.5">&amp;</span> ');
+      document.getElementById('poolTeamBDisplay').innerHTML = poolNightSession.teamB.map(fmtPill).join(' <span class="text-slate-500 mx-0.5">&amp;</span> ');
+      document.getElementById('poolSitterDisplay').innerHTML = poolNightSession.sitter ? fmtPill(poolNightSession.sitter) : 'None (4 players)';
       const bnrSel = document.getElementById('poolBnRSelect');
       if (bnrSel) {
         const active = [...poolNightSession.teamA, ...poolNightSession.teamB];
@@ -4054,25 +4079,32 @@
         const div = document.getElementById('poolNightDivSelect').value || '8-Ball';
         const btn = document.getElementById('poolDrawPillsBtn');
         if (btn) btn.disabled = true;
+        const sixteenPills = shuffleArray(Array.from({ length: 16 }, (_, i) => i + 1));
+        const drawnEntries = unique.map((name, i) => ({ name, pill: sixteenPills[i % 16] }));
+        drawnEntries.sort((a, b) => a.pill - b.pill);
+        const drawnPillsMap = {};
+        drawnEntries.forEach(e => { drawnPillsMap[e.name] = e.pill; });
+        const orderedNames = drawnEntries.map(e => e.name);
         showPillShakerAnimation(() => {
           if (btn) btn.disabled = false;
-          const shuffled = shuffleArray(unique);
           poolNightSession = {
-            roster: unique,
+            roster: orderedNames,
             division: div,
-            teamA: shuffled.slice(0, 2),
-            teamB: shuffled.slice(2, 4),
-            sitter: shuffled[4] || '',
+            teamA: orderedNames.slice(0, 2),
+            teamB: orderedNames.slice(2, 4),
+            sitter: orderedNames[4] || '',
             lastLoserKept: '',
             lastLoserSide: '',
+            drawnPills: drawnPillsMap,
             racks: []
           };
           unique.forEach(n => ensurePoolPlayer(n, div));
           document.getElementById('poolPillNotice').classList.add('hidden');
           renderPoolNightUI();
           renderAll();
-          showToast(`Pills drawn! ${poolNightSession.teamA.join(' & ')} vs. ${poolNightSession.teamB.join(' & ')}${poolNightSession.sitter ? ` (${poolNightSession.sitter} sits out)` : ''}`);
-        });
+          const pillSummary = drawnEntries.map(e => `${e.name} #${e.pill}`).join(', ');
+          showToast(`Pills drawn (1–16): ${pillSummary}`);
+        }, 2000, 'Shaking 16 Pills...', 'Pills Drawn!', drawnEntries);
       });
 
       function recordPoolRack(winningSide) {
@@ -4577,15 +4609,10 @@
 
   <!-- Pill Shaker Bottle 2-Second Animation Modal -->
   <div id="pillShakerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-card rounded-3xl p-8 max-w-xs w-full text-center border border-amber-500/40 shadow-2xl space-y-5">
+    <div class="glass-card rounded-3xl p-8 max-w-sm w-full text-center border border-amber-500/40 shadow-2xl space-y-5">
       <div class="relative h-44 flex items-end justify-center overflow-visible">
         <!-- Popping Pills (shown at finale) -->
-        <div id="pillPopGroup" class="hidden absolute top-2 inset-x-0 flex items-center justify-center gap-2 pointer-events-none">
-          <span class="pill-pop-1 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-amber-100 to-amber-300 border-2 border-amber-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">1</span>
-          <span class="pill-pop-2 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-emerald-100 to-emerald-300 border-2 border-emerald-600 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">2</span>
-          <span class="pill-pop-3 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-sky-100 to-sky-300 border-2 border-sky-600 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">3</span>
-          <span class="pill-pop-4 opacity-0 w-9 h-9 rounded-full bg-gradient-to-br from-rose-100 to-rose-300 border-2 border-rose-600 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">4</span>
-        </div>
+        <div id="pillPopGroup" class="hidden absolute -top-2 inset-x-0 flex flex-wrap items-start justify-center gap-2 pointer-events-none px-1"></div>
         <!-- Leather Pool Pill Shaker Bottle SVG -->
         <div id="pillShakerBottleWrap" class="shaker-animating">
           <svg width="110" height="145" viewBox="0 0 110 145" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Pool pill shaker bottle">
@@ -4618,7 +4645,7 @@
       </div>
       <div>
         <div id="pillShakerStatus" class="text-lg font-black text-white tracking-tight">Shaking the Pills...</div>
-        <div class="text-xs text-amber-300/90 mt-1">Drawing tonight's Pool teams</div>
+        <div id="pillShakerSub" class="text-xs text-amber-300/90 mt-1">16 pills in the bottle • Drawing tonight's teams</div>
       </div>
     </div>
   </div>
