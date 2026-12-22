@@ -2626,7 +2626,7 @@
         pop.innerHTML = items.map((it, i) => `
           <div class="pill-pop-${(i % 4) + 1} opacity-0 flex flex-col items-center gap-0.5">
             <span class="w-9 h-9 rounded-full bg-gradient-to-br ${colors[i % colors.length]} border-2 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">${escapeHtml(String(it.pill))}</span>
-            ${it.name ? `<span class="text-[10px] font-bold text-white bg-black/70 px-1.5 py-0.5 rounded max-w-[64px] truncate">${escapeHtml(it.name)}</span>` : ''}
+            ${it.name ? `<span class="text-[10px] font-bold text-white bg-black/70 px-1.5 py-0.5 rounded max-w-[68px] truncate">${escapeHtml(it.name)}</span>${i === 0 ? '<span class="text-[9px] font-black uppercase tracking-wider text-emerald-300 bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.2 rounded">Breaks</span>' : ''}` : ''}
           </div>
         `).join('');
       }
@@ -2663,11 +2663,16 @@
         return;
       }
       box.classList.remove('hidden');
+      const pillsObj = poolNightSession.drawnPills || {};
+      const allActivePills = [...poolNightSession.teamA, ...poolNightSession.teamB]
+        .map(n => Number(pillsObj[n]))
+        .filter(v => Number.isFinite(v) && v > 0);
+      const lowestPill = allActivePills.length ? Math.min(...allActivePills) : null;
       const fmtPill = (n) => {
-        const num = poolNightSession.drawnPills && poolNightSession.drawnPills[n];
-        return num
-          ? `${escapeHtml(n)} <span class="inline-flex items-center justify-center px-1.5 py-0.5 ml-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-black">#${num}</span>`
-          : escapeHtml(n);
+        const num = pillsObj[n];
+        if (!num) return escapeHtml(n);
+        const isBreaker = lowestPill !== null && Number(num) === lowestPill;
+        return `${escapeHtml(n)} <span class="inline-flex items-center justify-center px-1.5 py-0.5 ml-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-black">#${num}</span>${isBreaker ? ' <span class="inline-flex items-center px-1.5 py-0.5 ml-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider">BREAKS</span>' : ''}`;
       };
       document.getElementById('poolTeamADisplay').innerHTML = poolNightSession.teamA.map(fmtPill).join(' <span class="text-slate-500 mx-0.5">&amp;</span> ');
       document.getElementById('poolTeamBDisplay').innerHTML = poolNightSession.teamB.map(fmtPill).join(' <span class="text-slate-500 mx-0.5">&amp;</span> ');
