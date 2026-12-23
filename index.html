@@ -3262,7 +3262,11 @@
     async function postMediaComment() {
       const authorEl = document.getElementById('mediaCommentAuthor');
       const textEl = document.getElementById('mediaCommentText');
-      if (!authorEl || !textEl || !activeMediaCommentTopic) return;
+      if (!authorEl || !textEl) return;
+      if (!activeMediaCommentTopic) {
+        activeMediaCommentTopic = 'videos';
+        activeMediaCommentLabel = 'Pool Videos';
+      }
       const ok = await submitComment(activeMediaCommentTopic, activeMediaCommentLabel, authorEl.value, textEl.value);
       if (ok) textEl.value = '';
     }
@@ -3363,9 +3367,11 @@
       } else {
         body.innerHTML = `<img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" class="max-w-full max-h-[75vh] object-contain" />`;
       }
+      activeMediaCommentTopic = 'video:' + String(item.id || item.src || idx).slice(0, 70);
+      activeMediaCommentLabel = (item.type === 'video' ? 'Video: ' : 'Photo: ') + String(item.title || 'Highlight').slice(0, 50);
+      renderMediaModalComments();
       document.getElementById('mediaModal').classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
-      renderPoolRailbirdVideos();
     }
 
     function renderInlineReport(idx) {
