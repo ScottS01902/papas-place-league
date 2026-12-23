@@ -139,6 +139,7 @@
         <button data-tab="reports" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">TD Reports</button>
         <button data-tab="schedule" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Schedule &amp; Rules</button>
         <button data-tab="gallery" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Gallery</button>
+        <button data-tab="board" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Board</button>
         <button data-tab="upload" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5">
           <i data-lucide="upload-cloud" class="w-4 h-4"></i>
           TD Stats Upload
@@ -159,6 +160,7 @@
       <button data-tab="reports" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">TD Reports</button>
       <button data-tab="schedule" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Schedule &amp; Rules</button>
       <button data-tab="gallery" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Gallery</button>
+      <button data-tab="board" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Board</button>
       <button data-tab="upload" class="mobile-nav-btn w-full text-left px-3 py-2 rounded-lg text-sm font-semibold flex items-center gap-2">
         <i data-lucide="upload-cloud" class="w-4 h-4"></i>
         TD Stats Upload
@@ -561,6 +563,23 @@
 
       <!-- All Reports Quick List -->
       <div id="tourneyReportsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    
+      <!-- Inline Comments for Current Poker Tournament Report -->
+      <div class="glass-card rounded-2xl p-5 border border-white/10 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="message-square" class="w-4 h-4 text-amber-400"></i>
+            Tournament Comments
+          </h3>
+          <span id="reportCommentsCount" class="text-[11px] font-bold text-slate-400">0 comments</span>
+        </div>
+        <div id="reportCommentsList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-white/10">
+          <input id="reportCommentAuthor" type="text" maxlength="40" placeholder="Your name" class="sm:w-36 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <input id="reportCommentText" type="text" maxlength="500" placeholder="Comment on this poker tournament..." class="flex-1 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <button type="button" onclick="postReportComment()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shrink-0">Post</button>
+        </div>
+      </div>
     </section>
 
     <!-- TAB: SCHEDULE & RULES -->
@@ -640,6 +659,53 @@
       </div>
       <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
+
+    <!-- TAB: MESSAGE BOARD / TRASH TALK -->
+    <section id="tab-board" class="tab-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Clubhouse Chatter</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Message Board &amp; Comments</h2>
+          <p class="text-sm text-slate-400 mt-1">Post trash talk, react to pool videos, or talk about Friday's poker tournament—no account needed.</p>
+        </div>
+        <button type="button" onclick="loadCommentsFromServer()" class="px-3.5 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-slate-200 flex items-center gap-1.5 w-fit">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          Refresh
+        </button>
+      </div>
+
+      <!-- Post Box -->
+      <div class="glass-card rounded-2xl p-5 border border-amber-500/25 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="boardAuthorInput" type="text" maxlength="40" placeholder="Your name (e.g. Rob)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <select id="boardTopicSelect" class="sm:col-span-2 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500">
+            <option value="general|General / Trash Talk">💬 General / Trash Talk</option>
+            <option value="pool|Tuesday Pool Night">🎱 Tuesday Pool Night</option>
+            <option value="poker|Friday Poker Night">🃏 Friday Poker Night</option>
+            <option value="videos|Pool Videos">🎬 Pool Videos</option>
+          </select>
+        </div>
+        <textarea id="boardTextInput" rows="2" maxlength="500" placeholder="Drop a message, call out someone's shot, or talk about last week's final table..." class="w-full px-3 py-2.5 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-400">Your name is remembered on this device. Admin can delete messages once unlocked.</span>
+          <button type="button" id="boardPostBtn" onclick="postBoardComment()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shrink-0">
+            Post Message
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-board-filter="all" onclick="setBoardFilter('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-amber-500/20 text-amber-300 border border-amber-500/40">All</button>
+        <button type="button" data-board-filter="general" onclick="setBoardFilter('general')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10">General</button>
+        <button type="button" data-board-filter="video" onclick="setBoardFilter('video')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10">Pool Videos</button>
+        <button type="button" data-board-filter="poker" onclick="setBoardFilter('poker')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10">Poker Tournaments</button>
+      </div>
+
+      <!-- Feed -->
+      <div id="boardCommentsList" class="space-y-3"></div>
+    </section>
+
 
     <!-- TAB: TD STATS UPLOAD -->
     <section id="tab-upload" class="tab-section hidden space-y-6">
@@ -1259,7 +1325,22 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div id="mediaModalBody" class="bg-black flex items-center justify-center max-h-[78vh] overflow-auto"></div>
+            <div id="mediaModalBody" class="bg-black flex items-center justify-center max-h-[58vh] overflow-auto"></div>
+      <div class="bg-arena-950 border-t border-white/10 p-4 space-y-3 max-h-[30vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            Comments
+          </span>
+          <span id="mediaModalCommentsCount" class="text-[11px] text-slate-400">0 comments</span>
+        </div>
+        <div id="mediaModalCommentsList" class="space-y-2"></div>
+        <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-white/10">
+          <input id="mediaCommentAuthor" type="text" maxlength="40" placeholder="Your name" class="sm:w-36 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          <input id="mediaCommentText" type="text" maxlength="500" placeholder="Leave a comment on this video or photo..." class="flex-1 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          <button type="button" onclick="postMediaComment()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black transition shrink-0">Post</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2972,6 +3053,220 @@
       });
     }
 
+
+    const COMMENT_AUTHOR_KEY = 'papas_comment_author';
+    let allComments = [];
+    let activeBoardFilter = 'all';
+    let activeMediaCommentTopic = '';
+    let activeMediaCommentLabel = '';
+
+    function getSavedCommentAuthor() {
+      try { return localStorage.getItem(COMMENT_AUTHOR_KEY) || ''; } catch (e) { return ''; }
+    }
+    function setSavedCommentAuthor(name) {
+      try { localStorage.setItem(COMMENT_AUTHOR_KEY, name); } catch (e) {}
+      ['boardAuthorInput', 'reportCommentAuthor', 'mediaCommentAuthor'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value.trim()) el.value = name;
+      });
+    }
+    function isAdminUnlocked() {
+      try { return Boolean(sessionStorage.getItem('papas_admin_pin')); } catch (e) { return false; }
+    }
+    function formatCommentTime(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      } catch (e) { return ''; }
+    }
+
+    async function loadCommentsFromServer() {
+      try {
+        const res = await fetch('/api/comments');
+        if (res.ok) {
+          const data = await res.json();
+          allComments = Array.isArray(data.comments) ? data.comments : [];
+          renderBoardComments();
+          renderReportComments();
+          renderMediaModalComments();
+        }
+      } catch (e) {}
+    }
+
+    async function submitComment(topic, label, author, text) {
+      const a = String(author || '').trim();
+      const t = String(text || '').trim();
+      if (!a || !t) {
+        showToast('Enter your name and a message to post.');
+        return false;
+      }
+      setSavedCommentAuthor(a);
+      try {
+        const res = await fetch('/api/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic, label, author: a, text: t })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.comments)) allComments = data.comments;
+          else if (data.comment) allComments.unshift(data.comment);
+          renderBoardComments();
+          renderReportComments();
+          renderMediaModalComments();
+          showToast('Comment posted!');
+          return true;
+        }
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || 'Could not post comment.');
+      } catch (e) {
+        showToast('Network error — comment not posted.');
+      }
+      return false;
+    }
+
+    async function deleteCommentById(id) {
+      let pin = '';
+      try { pin = sessionStorage.getItem('papas_admin_pin') || ''; } catch (e) {}
+      if (!pin) {
+        showToast('Unlock Admin Mode under TD Stats Upload to delete comments.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/comments/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: { 'x-admin-pin': pin }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          allComments = Array.isArray(data.comments) ? data.comments : allComments.filter(c => c.id !== id);
+          renderBoardComments();
+          renderReportComments();
+          renderMediaModalComments();
+          showToast('Comment deleted.');
+        } else {
+          showToast('Could not delete comment.');
+        }
+      } catch (e) {
+        showToast('Network error deleting comment.');
+      }
+    }
+
+    function commentCardHtml(c, showTopicBadge = false) {
+      const canDel = isAdminUnlocked();
+      return `
+        <div class="p-3 rounded-xl bg-arena-900/90 border border-white/10 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+              <span class="text-xs font-black text-amber-300">${escapeHtml(c.author || 'Anonymous')}</span>
+              ${showTopicBadge ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10 truncate max-w-[200px]">${escapeHtml(c.label || 'General')}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[10px] text-slate-500">${escapeHtml(formatCommentTime(c.createdAt))}</span>
+              ${canDel ? `<button type="button" onclick="deleteCommentById('${escapeHtml(c.id)}')" class="text-[10px] font-bold text-rose-400 hover:text-rose-300 underline">Delete</button>` : ''}
+            </div>
+          </div>
+          <p class="text-xs text-slate-200 whitespace-pre-wrap break-words">${escapeHtml(c.text || '')}</p>
+        </div>`;
+    }
+
+    function setBoardFilter(filter) {
+      activeBoardFilter = filter || 'all';
+      document.querySelectorAll('[data-board-filter]').forEach(btn => {
+        const active = btn.getAttribute('data-board-filter') === activeBoardFilter;
+        btn.className = active
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-arena-900/70 text-slate-300 hover:text-white border border-white/10';
+      });
+      renderBoardComments();
+    }
+
+    function renderBoardComments() {
+      const list = document.getElementById('boardCommentsList');
+      if (!list) return;
+      const savedName = getSavedCommentAuthor();
+      const authorEl = document.getElementById('boardAuthorInput');
+      if (authorEl && !authorEl.value && savedName) authorEl.value = savedName;
+
+      const filtered = allComments.filter(c => {
+        const tp = String(c.topic || '');
+        if (activeBoardFilter === 'all') return true;
+        if (activeBoardFilter === 'general') return tp === 'general' || tp === 'pool';
+        if (activeBoardFilter === 'video') return tp === 'videos' || tp.startsWith('video:');
+        if (activeBoardFilter === 'poker') return tp === 'poker' || tp.startsWith('poker:');
+        return true;
+      });
+      if (!filtered.length) {
+        list.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center text-xs text-slate-400">No messages yet—be the first to talk some trash!</div>';
+        return;
+      }
+      list.innerHTML = filtered.map(c => commentCardHtml(c, true)).join('');
+    }
+
+    async function postBoardComment() {
+      const authorEl = document.getElementById('boardAuthorInput');
+      const topicEl = document.getElementById('boardTopicSelect');
+      const textEl = document.getElementById('boardTextInput');
+      if (!authorEl || !topicEl || !textEl) return;
+      const [topic, label] = (topicEl.value || 'general|General / Trash Talk').split('|');
+      const ok = await submitComment(topic, label, authorEl.value, textEl.value);
+      if (ok) textEl.value = '';
+    }
+
+    function getCurrentReportCommentTopic() {
+      const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
+      const r = reports[selectedReportIdx];
+      if (!r) return { topic: 'poker', label: 'Poker Tournaments' };
+      const key = String(r.id || r.name || selectedReportIdx).slice(0, 70);
+      return { topic: 'poker:' + key, label: 'Poker: ' + String(r.name || 'Tournament').slice(0, 50) };
+    }
+
+    function renderReportComments() {
+      const list = document.getElementById('reportCommentsList');
+      const cnt = document.getElementById('reportCommentsCount');
+      if (!list) return;
+      const savedName = getSavedCommentAuthor();
+      const authorEl = document.getElementById('reportCommentAuthor');
+      if (authorEl && !authorEl.value && savedName) authorEl.value = savedName;
+      const { topic } = getCurrentReportCommentTopic();
+      const matches = allComments.filter(c => c.topic === topic);
+      if (cnt) cnt.textContent = `${matches.length} comment${matches.length === 1 ? '' : 's'}`;
+      list.innerHTML = matches.length
+        ? matches.map(c => commentCardHtml(c, false)).join('')
+        : '<div class="text-xs text-slate-500 py-2">No comments on this tournament yet.</div>';
+    }
+
+    async function postReportComment() {
+      const authorEl = document.getElementById('reportCommentAuthor');
+      const textEl = document.getElementById('reportCommentText');
+      if (!authorEl || !textEl) return;
+      const { topic, label } = getCurrentReportCommentTopic();
+      const ok = await submitComment(topic, label, authorEl.value, textEl.value);
+      if (ok) textEl.value = '';
+    }
+
+    function renderMediaModalComments() {
+      const list = document.getElementById('mediaModalCommentsList');
+      const cnt = document.getElementById('mediaModalCommentsCount');
+      if (!list) return;
+      const savedName = getSavedCommentAuthor();
+      const authorEl = document.getElementById('mediaCommentAuthor');
+      if (authorEl && !authorEl.value && savedName) authorEl.value = savedName;
+      const matches = activeMediaCommentTopic ? allComments.filter(c => c.topic === activeMediaCommentTopic) : [];
+      if (cnt) cnt.textContent = `${matches.length} comment${matches.length === 1 ? '' : 's'}`;
+      list.innerHTML = matches.length
+        ? matches.map(c => commentCardHtml(c, false)).join('')
+        : '<div class="text-xs text-slate-500 py-1">No comments on this clip yet—drop the first reaction!</div>';
+    }
+
+    async function postMediaComment() {
+      const authorEl = document.getElementById('mediaCommentAuthor');
+      const textEl = document.getElementById('mediaCommentText');
+      if (!authorEl || !textEl || !activeMediaCommentTopic) return;
+      const ok = await submitComment(activeMediaCommentTopic, activeMediaCommentLabel, authorEl.value, textEl.value);
+      if (ok) textEl.value = '';
+    }
+
     function renderGallery() {
       const items = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
       const grid = document.getElementById('galleryGrid');
@@ -3074,6 +3369,8 @@
     }
 
     function renderInlineReport(idx) {
+      selectedReportIdx = idx;
+      setTimeout(renderReportComments, 0);
       const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
       const viewer = document.getElementById('inlineReportViewer');
       const titleEl = document.getElementById('inlineReportTitle');
@@ -4668,6 +4965,7 @@
 
       renderAll();
       syncFromServer();
+    loadCommentsFromServer();
       switchTab('overview');
     });
   </script>

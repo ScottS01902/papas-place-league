@@ -121,6 +121,113 @@ app.post('/api/league', async (req, res) => {
   }
 });
 
+
+const COMMENTS_KEY = 'papas_place_comments_v1';
+const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
+
+async function readCommentsData() {
+  if (useUpstash()) {
+    try {
+      const res = await fetch(UPSTASH_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${UPSTASH_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(['GET', COMMENTS_KEY])
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.result) {
+          const parsed = JSON.parse(json.result);
+          return Array.isArray(parsed) ? parsed : [];
+        }
+      }
+    } catch (err) {
+      console.error('Upstash comments read error:', err.message);
+    }
+    return [];
+  }
+  if (!fs.existsSync(COMMENTS_FILE)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(COMMENTS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+async function writeCommentsData(comments) {
+  const capped = Array.isArray(comments) ? comments.slice(0, 250) : [];
+  if (useUpstash()) {
+    const res = await fetch(UPSTASH_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${UPSTASH_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(['SET', COMMENTS_KEY, JSON.stringify(capped)])
+    });
+    if (!res.ok) throw new Error(`Upstash comments write failed with status ${res.status}`);
+    return capped;
+  }
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = COMMENTS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(capped, null, 2), 'utf8');
+  fs.renameSync(tmp, COMMENTS_FILE);
+  return capped;
+}
+
+app.get('/api/comments', async (req, res) => {
+  const comments = await readCommentsData();
+  res.json({ comments });
+});
+
+app.post('/api/comments', async (req, res) => {
+  const body = req.body || {};
+  const author = String(body.author || '').trim().slice(0, 40);
+  const text = String(body.text || '').trim().slice(0, 500);
+  const topic = String(body.topic || 'general').trim().slice(0, 100);
+  const label = String(body.label || 'General / Trash Talk').trim().slice(0, 80);
+  if (!author || !text) {
+    return res.status(400).json({ error: 'Name and message are required.' });
+  }
+  const entry = {
+    id: 'cmt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    topic,
+    label,
+    author,
+    text,
+    createdAt: new Date().toISOString()
+  };
+  try {
+    const current = await readCommentsData();
+    current.unshift(entry);
+    const saved = await writeCommentsData(current);
+    res.json({ ok: true, comment: entry, comments: saved });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to post comment.' });
+  }
+});
+
+app.delete('/api/comments/:id', async (req, res) => {
+  const pin = req.headers['x-admin-pin'];
+  if (pin !== ADMIN_PIN) {
+    return res.status(401).json({ error: 'Admin PIN required to delete comments.' });
+  }
+  const id = String(req.params.id || '');
+  try {
+    const current = await readCommentsData();
+    const filtered = current.filter(c => c && c.id !== id);
+    const saved = await writeCommentsData(filtered);
+    res.json({ ok: true, comments: saved });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to delete comment.' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Papa's Place est. 2004 server running on port ${PORT} (${useUpstash() ? 'Upstash Cloud DB' : 'Local File DB'})`);
 });
