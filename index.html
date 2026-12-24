@@ -2465,14 +2465,16 @@
             const fullText = (textDoc.body && textDoc.body.textContent) ? textDoc.body.textContent : '';
             const lines = fullText.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
-            // Detect tournament date from Summary if present (e.g. "Tournament start time: 8:33:51 pm 12/18/2026")
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             for (const line of lines) {
-              const dm = line.match(/(?:start\s+time|end\s+time)[^\d]*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+              const dm = line.match(/(?:start\s+time|end\s+time)[^\d]*(\d{1,2})\/(\d{1,2})\/(\d{4})/i)
+                || line.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
               if (dm) {
-                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                 const mo = parseInt(dm[1], 10);
-                if (mo >= 1 && mo <= 12) detectedDateLabel = `${months[mo - 1]} ${parseInt(dm[2], 10)}, ${dm[3]}`;
-                break;
+                if (mo >= 1 && mo <= 12) {
+                  detectedDateLabel = `${months[mo - 1]} ${parseInt(dm[2], 10)}, ${dm[3]}`;
+                  break;
+                }
               }
             }
 
@@ -2481,38 +2483,44 @@
 
             for (const line of lines) {
               const wm = line.match(/^Winner\s*:\s*(.+)$/i);
-              if (wm && !summaryWinner) {
-                summaryWinner = wm[1].trim();
+              if (wm && !summaryWinner) summaryWinner = wm[1].trim();
+
+              // Strip leading timestamp in either order:
+              // "11:56:00 pm 12/18/2026: " OR "12/18/2026 11:56:00 pm: "
+              const stripped = line
+                .replace(/^\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s+\d{1,2}\/\d{1,2}\/\d{2,4}\s*[:\-–]?\s*/i, '')
+                .replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s*[:\-–]?\s*/i, '')
+                .trim();
+
+              // Exact TD Action Summary format:
+              // "Mike B ranked 1st, received $225.00"
+              const rankedM = stripped.match(/^(.+?)\s+ranked\s+(\d+)(?:st|nd|rd|th)(?:\b|,)(?:.*?\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?))?/i);
+              if (rankedM) {
+                const name = rankedM[1].trim();
+                const placeNum = parseInt(rankedM[2], 10);
+                const win = rankedM[3] ? parseFloat(rankedM[3].replace(/,/g, '')) : 0;
+                if (name && placeNum >= 1 && placeNum <= 5 && !byPlace.has(placeNum)) {
+                  byPlace.set(placeNum, { name, place: placeNum, win });
+                  continue;
+                }
               }
 
-              // Common TD Action Summary formats, e.g.:
-              // "12/18/2026 11:56:00 pm Mike B finished in 1st place and won $225.00"
-              // "Mike B finished 1st (received $225.00)"
-              // "Joe P took 2nd place - $135.00"
-              // "3rd place: Greg O - $90.00"
-              // "Mike B ... 1st ... $225.00"
-              const hasPlace = line.match(/\b(\d+)(?:st|nd|rd|th)\s+place\b/i) || line.match(/\bfinished\s+(?:in\s+)?(\d+)(?:st|nd|rd|th)\b/i);
+              // Other common TD/log phrasing:
+              // "Mike B finished in 1st place and won $225.00" / "3rd place: Greg O - $90.00"
+              const hasPlace = stripped.match(/\b(\d+)(?:st|nd|rd|th)\s+place\b/i)
+                || stripped.match(/\bfinished\s+(?:in\s+)?(\d+)(?:st|nd|rd|th)\b/i);
               if (hasPlace) {
                 const placeNum = parseInt(hasPlace[1], 10);
                 if (placeNum >= 1 && placeNum <= 5 && !byPlace.has(placeNum)) {
-                  const stripped = line.replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s*[-:]?\s*/i, '').trim();
                   const moneyM = stripped.match(/\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/);
                   const win = moneyM ? parseFloat(moneyM[1].replace(/,/g, '')) : 0;
-
                   let name = '';
-                  // Pattern A: "<Name> finished/took/placed/won/received ... Nth place"
-                  const mA = stripped.match(/^(.+?)\s+(?:finished|took|placed|earned|received|won|got|is\s+in|came\s+in)\b/i);
+                  const mA = stripped.match(/^(.+?)\s+(?:ranked|finished|took|placed|earned|received|won|got|is\s+in|came\s+in)\b/i);
                   if (mA) {
                     name = mA[1].trim();
                   } else {
-                    // Pattern B: "Nth place: <Name> ..."
                     const mB = stripped.match(/\b\d+(?:st|nd|rd|th)\s+place\s*[-:]+\s*([^($,;]+)/i);
                     if (mB) name = mB[1].trim();
-                  }
-                  // Pattern C: "<Name> - Nth place ..."
-                  if (!name) {
-                    const mC = stripped.match(/^([^\d$:-][^$:]{1,35}?)\s+[-–—]?\s*\b\d+(?:st|nd|rd|th)\s+place\b/i);
-                    if (mC) name = mC[1].trim();
                   }
                   name = name.replace(/^[:\-\s]+|[:\-\s]+$/g, '');
                   if (name && name.length <= 40 && !/^(the|tournament|player|prize|total|buy-?in|rebuy)/i.test(name)) {
@@ -2520,25 +2528,10 @@
                   }
                 }
               }
-
-              // Also catch standalone payout lines like "Mike B received $225.00" or "Mike B won $225.00"
-              const payLine = line.match(/^(.+?)\s+(?:received|won|was\s+awarded)\s+\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i);
-              if (payLine && !hasPlace) {
-                const rawName = payLine[1]
-                  .replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s*[-:]?\s*/i, '')
-                  .trim();
-                const amt = parseFloat(payLine[2].replace(/,/g, ''));
-                if (rawName && rawName.length <= 40 && amt > 0 && !/^(bounty|pot|rake|total|prize|buy-?in|rebuy|add-?on)/i.test(rawName)) {
-                  const already = Array.from(byPlace.values()).some(e => e.name.toLowerCase() === rawName.toLowerCase());
-                  if (!already) rows.push({ name: rawName, place: 0, win: amt });
-                }
-              }
             }
 
             if (byPlace.size > 0) {
               rows = Array.from(byPlace.values()).sort((a, b) => a.place - b.place);
-            } else if (rows.length > 0) {
-              rows.sort((a, b) => b.win - a.win);
             } else if (summaryWinner) {
               rows = [{ name: summaryWinner, place: 1, win: 0 }];
             }
