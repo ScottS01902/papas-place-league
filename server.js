@@ -251,6 +251,112 @@ app.post('/api/comments/:id/react', async (req, res) => {
   }
 });
 
+
+const MAIN_EVENT_KEY = 'papas_place_main_event_v1';
+const MAIN_EVENT_FILE = path.join(DATA_DIR, 'main_event.json');
+
+async function readMainEventSignups() {
+  if (useUpstash()) {
+    try {
+      const res = await fetch(UPSTASH_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${UPSTASH_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(['GET', MAIN_EVENT_KEY])
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.result) {
+          const parsed = JSON.parse(json.result);
+          return Array.isArray(parsed) ? parsed : [];
+        }
+      }
+    } catch (err) {
+      console.error('Upstash main event read error:', err.message);
+    }
+    return [];
+  }
+  if (!fs.existsSync(MAIN_EVENT_FILE)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(MAIN_EVENT_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+async function writeMainEventSignups(signups) {
+  const capped = Array.isArray(signups) ? signups.slice(0, 100) : [];
+  if (useUpstash()) {
+    const res = await fetch(UPSTASH_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${UPSTASH_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(['SET', MAIN_EVENT_KEY, JSON.stringify(capped)])
+    });
+    if (!res.ok) throw new Error(`Upstash main event write failed with status ${res.status}`);
+    return capped;
+  }
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = MAIN_EVENT_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(capped, null, 2), 'utf8');
+  fs.renameSync(tmp, MAIN_EVENT_FILE);
+  return capped;
+}
+
+app.get('/api/main-event/signups', async (req, res) => {
+  const signups = await readMainEventSignups();
+  res.json({ signups });
+});
+
+app.post('/api/main-event/signups', async (req, res) => {
+  const body = req.body || {};
+  const name = String(body.name || '').trim().slice(0, 60);
+  const note = String(body.note || '').trim().slice(0, 140);
+  if (!name) {
+    return res.status(400).json({ error: 'Player name is required.' });
+  }
+  try {
+    const current = await readMainEventSignups();
+    if (current.some(s => s && String(s.name || '').trim().toLowerCase() === name.toLowerCase())) {
+      return res.status(409).json({ error: `${name} is already on the Main Event sign-up sheet.` });
+    }
+    const entry = {
+      id: 'me_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      name,
+      note,
+      createdAt: new Date().toISOString()
+    };
+    current.push(entry);
+    const saved = await writeMainEventSignups(current);
+    res.json({ ok: true, signup: entry, signups: saved });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to save sign-up.' });
+  }
+});
+
+app.delete('/api/main-event/signups/:id', async (req, res) => {
+  const pin = req.headers['x-admin-pin'];
+  if (pin !== ADMIN_PIN) {
+    return res.status(401).json({ error: 'Admin PIN required to remove sign-ups.' });
+  }
+  const id = String(req.params.id || '');
+  try {
+    const current = await readMainEventSignups();
+    const filtered = current.filter(s => s && s.id !== id);
+    const saved = await writeMainEventSignups(filtered);
+    res.json({ ok: true, signups: saved });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to remove sign-up.' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Papa's Place est. 2004 server running on port ${PORT} (${useUpstash() ? 'Upstash Cloud DB' : 'Local File DB'})`);
 });
