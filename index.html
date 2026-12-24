@@ -2404,17 +2404,19 @@
     function extractLastTourneySummaryFromReport(report) {
       if (!report || !report.content) return '';
       const content = String(report.content || '');
-      const isHtml = report.format === 'html' || /<table|<html|<body/i.test(content);
+      const isHtml = report.format === 'html' || /<table|<html|<body|<div|<p/i.test(content);
       let rows = [];
+      let detectedDateLabel = '';
 
       if (isHtml) {
         try {
           const doc = new DOMParser().parseFromString(content, 'text/html');
+
+          // 1. Try structured standings/payout tables first
           const tables = Array.from(doc.querySelectorAll('table'));
           for (const tbl of tables) {
             const trs = Array.from(tbl.querySelectorAll('tr'));
             if (trs.length < 2) continue;
-            // Find a header row that has both name/player and place/winnings/payout
             let headerIdx = -1;
             let colName = -1, colPlace = -1, colWin = -1;
             for (let r = 0; r < Math.min(trs.length, 4); r++) {
@@ -2447,8 +2449,98 @@
             }
             if (tableEntries.length) {
               rows = tableEntries;
-              // Prefer a table that actually has money payouts
               if (tableEntries.some(e => e.win > 0)) break;
+            }
+          }
+
+          // 2. Fallback: Tournament Director Summary + Action Summary log format
+          if (!rows.length) {
+            const normalizedHtml = content
+              .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+              .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+              .replace(/<br\s*\/?>/gi, '\n')
+              .replace(/<\/(tr|p|div|li|h[1-6])>/gi, '\n')
+              .replace(/<\/(td|th)>/gi, ' ');
+            const textDoc = new DOMParser().parseFromString(normalizedHtml, 'text/html');
+            const fullText = (textDoc.body && textDoc.body.textContent) ? textDoc.body.textContent : '';
+            const lines = fullText.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+            // Detect tournament date from Summary if present (e.g. "Tournament start time: 8:33:51 pm 12/18/2026")
+            for (const line of lines) {
+              const dm = line.match(/(?:start\s+time|end\s+time)[^\d]*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+              if (dm) {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const mo = parseInt(dm[1], 10);
+                if (mo >= 1 && mo <= 12) detectedDateLabel = `${months[mo - 1]} ${parseInt(dm[2], 10)}, ${dm[3]}`;
+                break;
+              }
+            }
+
+            const byPlace = new Map();
+            let summaryWinner = '';
+
+            for (const line of lines) {
+              const wm = line.match(/^Winner\s*:\s*(.+)$/i);
+              if (wm && !summaryWinner) {
+                summaryWinner = wm[1].trim();
+              }
+
+              // Common TD Action Summary formats, e.g.:
+              // "12/18/2026 11:56:00 pm Mike B finished in 1st place and won $225.00"
+              // "Mike B finished 1st (received $225.00)"
+              // "Joe P took 2nd place - $135.00"
+              // "3rd place: Greg O - $90.00"
+              // "Mike B ... 1st ... $225.00"
+              const hasPlace = line.match(/\b(\d+)(?:st|nd|rd|th)\s+place\b/i) || line.match(/\bfinished\s+(?:in\s+)?(\d+)(?:st|nd|rd|th)\b/i);
+              if (hasPlace) {
+                const placeNum = parseInt(hasPlace[1], 10);
+                if (placeNum >= 1 && placeNum <= 5 && !byPlace.has(placeNum)) {
+                  const stripped = line.replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s*[-:]?\s*/i, '').trim();
+                  const moneyM = stripped.match(/\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/);
+                  const win = moneyM ? parseFloat(moneyM[1].replace(/,/g, '')) : 0;
+
+                  let name = '';
+                  // Pattern A: "<Name> finished/took/placed/won/received ... Nth place"
+                  const mA = stripped.match(/^(.+?)\s+(?:finished|took|placed|earned|received|won|got|is\s+in|came\s+in)\b/i);
+                  if (mA) {
+                    name = mA[1].trim();
+                  } else {
+                    // Pattern B: "Nth place: <Name> ..."
+                    const mB = stripped.match(/\b\d+(?:st|nd|rd|th)\s+place\s*[-:]+\s*([^($,;]+)/i);
+                    if (mB) name = mB[1].trim();
+                  }
+                  // Pattern C: "<Name> - Nth place ..."
+                  if (!name) {
+                    const mC = stripped.match(/^([^\d$:-][^$:]{1,35}?)\s+[-–—]?\s*\b\d+(?:st|nd|rd|th)\s+place\b/i);
+                    if (mC) name = mC[1].trim();
+                  }
+                  name = name.replace(/^[:\-\s]+|[:\-\s]+$/g, '');
+                  if (name && name.length <= 40 && !/^(the|tournament|player|prize|total|buy-?in|rebuy)/i.test(name)) {
+                    byPlace.set(placeNum, { name, place: placeNum, win });
+                  }
+                }
+              }
+
+              // Also catch standalone payout lines like "Mike B received $225.00" or "Mike B won $225.00"
+              const payLine = line.match(/^(.+?)\s+(?:received|won|was\s+awarded)\s+\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i);
+              if (payLine && !hasPlace) {
+                const rawName = payLine[1]
+                  .replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s*[-:]?\s*/i, '')
+                  .trim();
+                const amt = parseFloat(payLine[2].replace(/,/g, ''));
+                if (rawName && rawName.length <= 40 && amt > 0 && !/^(bounty|pot|rake|total|prize|buy-?in|rebuy|add-?on)/i.test(rawName)) {
+                  const already = Array.from(byPlace.values()).some(e => e.name.toLowerCase() === rawName.toLowerCase());
+                  if (!already) rows.push({ name: rawName, place: 0, win: amt });
+                }
+              }
+            }
+
+            if (byPlace.size > 0) {
+              rows = Array.from(byPlace.values()).sort((a, b) => a.place - b.place);
+            } else if (rows.length > 0) {
+              rows.sort((a, b) => b.win - a.win);
+            } else if (summaryWinner) {
+              rows = [{ name: summaryWinner, place: 1, win: 0 }];
             }
           }
         } catch (err) {}
@@ -2477,7 +2569,6 @@
 
       if (!rows.length) return '';
 
-      // Sort by numeric place if available, otherwise by winnings desc
       rows.sort((a, b) => {
         if (a.place > 0 && b.place > 0) return a.place - b.place;
         if (a.place > 0) return -1;
@@ -2493,7 +2584,7 @@
         const ord = formatOrdinalPlace(r.place || (idx + 1));
         return r.win > 0 ? `${ord} ${r.name} (${formatShortMoney(r.win)})` : `${ord} ${r.name}`;
       });
-      const prefix = (report.date || report.title || '').trim();
+      const prefix = (detectedDateLabel || report.date || report.title || '').trim();
       return prefix ? `${prefix}: ${parts.join(', ')}` : parts.join(', ');
     }
 
