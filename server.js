@@ -109,6 +109,7 @@ app.post('/api/league', async (req, res) => {
     tourneyReports: Array.isArray(tourneyReports) ? tourneyReports : [],
     mediaGallery: Array.isArray(mediaGallery) ? mediaGallery : [],
     championSpotlight: championSpotlight && typeof championSpotlight === 'object' ? championSpotlight : { event: '', firstImg: '', firstCaption: '', topImg: '', topCaption: '' },
+    hallOfFame: Array.isArray(req.body.hallOfFame) ? req.body.hallOfFame : [],
     siteSettings: siteSettings && typeof siteSettings === 'object' ? siteSettings : {},
     updatedAt: new Date().toISOString()
   };
@@ -225,6 +226,28 @@ app.delete('/api/comments/:id', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to delete comment.' });
+  }
+});
+
+
+app.post('/api/comments/:id/react', async (req, res) => {
+  const id = String(req.params.id || '');
+  const emoji = String((req.body && req.body.emoji) || '');
+  const allowed = ['🔥', '🎱', '👏', '😂'];
+  if (!allowed.includes(emoji)) {
+    return res.status(400).json({ error: 'Invalid reaction.' });
+  }
+  try {
+    const current = await readCommentsData();
+    const target = current.find(c => c && c.id === id);
+    if (!target) return res.status(404).json({ error: 'Comment not found.' });
+    if (!target.reactions || typeof target.reactions !== 'object') target.reactions = {};
+    target.reactions[emoji] = (Number(target.reactions[emoji]) || 0) + 1;
+    const saved = await writeCommentsData(current);
+    res.json({ ok: true, comment: target, comments: saved });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to save reaction.' });
   }
 });
 

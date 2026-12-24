@@ -119,12 +119,12 @@
   <header class="sticky top-0 z-40 bg-arena-950/90 backdrop-blur-md border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="min-h-[48px] min-w-[86px] rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 p-0.5 shrink-0">
+        <button type="button" onclick="openPapaTributeModal()" title="In Memory of Papa (KJ♠)" class="min-h-[48px] min-w-[86px] rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 p-0.5 shrink-0 cursor-pointer hover:scale-105 transition">
           <div class="w-full h-full bg-arena-950 rounded-[10px] flex flex-col items-center justify-center px-2.5 py-1 text-center">
             <span class="text-base sm:text-lg font-black tracking-tight bg-gradient-to-r from-emerald-400 to-amber-400 bg-clip-text text-transparent leading-none">KJ♠</span>
             <span class="text-[10px] font-extrabold uppercase tracking-wide text-amber-300 leading-tight mt-0.5 whitespace-nowrap">Papa's Hand</span>
           </div>
-        </div>
+        </button>
         <div class="shrink-0">
           <h1 class="text-sm sm:text-base lg:text-lg font-extrabold tracking-tight text-white leading-tight whitespace-nowrap">Papa's Place est. 2004</h1>
           <p class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold leading-tight hidden sm:block">Pool &amp; Poker Championship</p>
@@ -347,6 +347,23 @@
         <div class="rounded-xl overflow-hidden border border-white/10 bg-arena-900">
           <iframe id="appleMusicEmbed" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="450" style="width:100%;overflow:hidden;border-radius:12px;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src="https://embed.music.apple.com/us/playlist/pl.u-Z2G1Tz8zKlY?theme=dark" title="Papa's Place Apple Music Playlist"></iframe>
         </div>
+      </div>
+    
+      <!-- Papa's Cup & Hall of Fame -->
+      <div id="hallOfFameSection" class="glass-card rounded-2xl p-5 sm:p-6 border border-amber-500/25 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Est. 2004 Legacy</span>
+            <h3 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+              <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
+              Papa's Cup &amp; Hall of Fame
+            </h3>
+          </div>
+          <button type="button" onclick="openPapaTributeModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs font-bold text-amber-300 transition w-fit">
+            KJ♠ In Memory of Papa
+          </button>
+        </div>
+        <div id="hallOfFameGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
     </section>
 
@@ -993,6 +1010,10 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span id="poolSessionStatus" class="text-[11px] text-slate-400">0 racks logged tonight.</span>
             <div class="flex items-center gap-2">
+              <button id="tvModeBtn" type="button" onclick="toggleTvMode(true)" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 transition flex items-center gap-1">
+                <i data-lucide="tv" class="w-3 h-3"></i>
+                TV Mode
+              </button>
               <button id="copyPoolRecapBtn" type="button" onclick="copyPoolNightRecap()" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-[11px] font-bold text-sky-300 transition flex items-center gap-1">
                 <i data-lucide="copy" class="w-3 h-3"></i>
                 Copy Recap Text
@@ -1308,6 +1329,39 @@
             </button>
           </div>
         </div>
+      </div>
+      
+      <!-- In Memory of Papa Tribute Editor -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-3 border border-amber-500/25">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Header Badge Tribute</span>
+          <h3 class="text-lg font-bold text-white">In Memory of Papa Popup</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Opens when someone clicks the <strong class="text-amber-300">KJ♠ / PAPA'S HAND</strong> badge in the header.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="setPapaTributeTitle" type="text" placeholder="In Loving Memory of Papa" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+          <input id="setPapaTributePhotoUrl" type="url" placeholder="Optional photo URL of Papa (https://...)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <textarea id="setPapaTributeBody" rows="3" placeholder="Share a short story about Papa, how Papa's Place started in 2004, and why KJ♠ was his hand..." class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
+        <div class="flex justify-end">
+          <button type="button" onclick="savePapaTributeSettings()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">Save Tribute</button>
+        </div>
+      </div>
+
+      <!-- Papa's Cup & Hall of Fame Manager -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-3 border border-amber-500/25">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Legacy Wall</span>
+          <h3 class="text-lg font-bold text-white">Manage Papa's Cup / Hall of Fame</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input id="hofYearInput" type="text" placeholder="Year (e.g. 2025)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+          <input id="hofTitleInput" type="text" placeholder="Title (e.g. Poker Champ)" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+          <input id="hofWinnerInput" type="text" placeholder="Winner name" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+          <button type="button" onclick="addHallOfFameEntry()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">Add Winner</button>
+        </div>
+        <input id="hofNoteInput" type="text" placeholder="Optional note (e.g. Final Table Bounty King, 2004 Founding Champ)" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+        <div id="hofAdminList" class="space-y-2"></div>
       </div>
       </div>
     </section>
@@ -1762,6 +1816,7 @@
       archive: [],
       externalLinks: [],
       tourneyReports: [],
+      hallOfFame: [],
       mediaGallery: [{
       type: 'video',
       title: "Scott's Free Play Practice (Railbird.ai)",
@@ -2127,6 +2182,9 @@
       updateStorageUsageMeter();
       renderFullPhotoAlbumBanner();
       renderPoolNightPlayerDropdown();
+      renderHallOfFame();
+      syncPapaTributeInputs();
+      updateTvModeBoard();
       renderChampionSpotlight();
       renderMergePlayerDropdowns();
       if (activeTab === 'pool') renderPoolChart();
@@ -2983,6 +3041,168 @@
       showToast(item.category === 'shot_of_the_night' ? 'Tagged as 🔥 Shot of the Night!' : 'Removed Shot of the Night tag.');
     }
 
+
+    function openPapaTributeModal() {
+      const cfg = { ...DEFAULT_DATA.siteSettings, ...(state.siteSettings || {}) };
+      const modal = document.getElementById('papaTributeModal');
+      if (!modal) return;
+      const tEl = document.getElementById('papaTributeTitle');
+      const bEl = document.getElementById('papaTributeBody');
+      const pw = document.getElementById('papaTributePhotoWrap');
+      const pi = document.getElementById('papaTributePhotoImg');
+      if (tEl) tEl.textContent = cfg.papaTributeTitle || 'In Loving Memory of Papa';
+      if (bEl) bEl.textContent = cfg.papaTributeBody || "Papa's Place est. 2004 is in honor of our dad, who played poker and pool with us for many years. His favorite hand—the King and Jack of Spades—sits right at the top of this site so he's still at the table with us every game night.";
+      const photoUrl = String(cfg.papaTributePhoto || '').trim();
+      if (pw && pi) {
+        if (photoUrl) { pi.src = photoUrl; pw.classList.remove('hidden'); }
+        else { pw.classList.add('hidden'); }
+      }
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closePapaTributeModal() {
+      const modal = document.getElementById('papaTributeModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function savePapaTributeSettings() {
+      const title = (document.getElementById('setPapaTributeTitle')?.value || '').trim() || 'In Loving Memory of Papa';
+      const photo = (document.getElementById('setPapaTributePhotoUrl')?.value || '').trim();
+      const body = (document.getElementById('setPapaTributeBody')?.value || '').trim();
+      state.siteSettings = { ...(state.siteSettings || {}), papaTributeTitle: title, papaTributePhoto: photo, papaTributeBody: body };
+      saveState(true);
+      showToast('Tribute popup saved!');
+    }
+
+    function syncPapaTributeInputs() {
+      const cfg = { ...DEFAULT_DATA.siteSettings, ...(state.siteSettings || {}) };
+      const ti = document.getElementById('setPapaTributeTitle');
+      const pi = document.getElementById('setPapaTributePhotoUrl');
+      const bi = document.getElementById('setPapaTributeBody');
+      if (ti && document.activeElement !== ti) ti.value = cfg.papaTributeTitle || '';
+      if (pi && document.activeElement !== pi) pi.value = cfg.papaTributePhoto || '';
+      if (bi && document.activeElement !== bi) bi.value = cfg.papaTributeBody || '';
+    }
+
+    function renderHallOfFame() {
+      const list = Array.isArray(state.hallOfFame) ? state.hallOfFame : [];
+      const grid = document.getElementById('hallOfFameGrid');
+      if (grid) {
+        if (!list.length) {
+          grid.innerHTML = `<div class="col-span-full rounded-xl bg-arena-900/60 border border-white/10 p-5 text-center text-xs text-slate-400">No champions added yet—add past Papa's Cup, Pool, and Poker winners under <strong class="text-white">TD Stats Upload → Manage Papa's Cup / Hall of Fame</strong>.</div>`;
+        } else {
+          grid.innerHTML = list.map(entry => `
+            <div class="rounded-2xl bg-arena-900/90 border border-amber-500/25 p-4 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">${escapeHtml(entry.year || '')}</span>
+                <span class="text-[11px] font-semibold text-slate-400 truncate">${escapeHtml(entry.title || 'Champion')}</span>
+              </div>
+              <div class="text-base font-black text-white pt-1">🏆 ${escapeHtml(entry.winner || '')}</div>
+              ${entry.note ? `<p class="text-[11px] text-slate-400">${escapeHtml(entry.note)}</p>` : ''}
+            </div>
+          `).join('');
+        }
+      }
+      const adminList = document.getElementById('hofAdminList');
+      if (adminList) {
+        adminList.innerHTML = list.map((entry, idx) => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs">
+            <span class="text-slate-200 truncate"><strong class="text-amber-300">${escapeHtml(entry.year || '')}</strong> • ${escapeHtml(entry.title || 'Champion')} — <strong class="text-white">${escapeHtml(entry.winner || '')}</strong></span>
+            <button type="button" onclick="removeHallOfFameEntry(${idx})" class="text-rose-400 hover:text-rose-300 font-bold shrink-0">Remove</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function addHallOfFameEntry() {
+      const year = (document.getElementById('hofYearInput')?.value || '').trim();
+      const title = (document.getElementById('hofTitleInput')?.value || '').trim() || "Papa's Cup Champion";
+      const winner = (document.getElementById('hofWinnerInput')?.value || '').trim();
+      const note = (document.getElementById('hofNoteInput')?.value || '').trim();
+      if (!year || !winner) {
+        showToast('Enter at least a Year and Winner name.');
+        return;
+      }
+      state.hallOfFame = Array.isArray(state.hallOfFame) ? state.hallOfFame : [];
+      state.hallOfFame.unshift({ year, title, winner, note });
+      ['hofYearInput', 'hofTitleInput', 'hofWinnerInput', 'hofNoteInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      renderHallOfFame();
+      saveState(true);
+      showToast('Hall of Fame winner added!');
+    }
+
+    function removeHallOfFameEntry(idx) {
+      if (!Array.isArray(state.hallOfFame)) return;
+      state.hallOfFame.splice(idx, 1);
+      renderHallOfFame();
+      saveState(true);
+      showToast('Hall of Fame entry removed.');
+    }
+
+    function updateTvModeBoard() {
+      const overlay = document.getElementById('tvModeOverlay');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      const sub = document.getElementById('tvModeSubtitle');
+      if (sub) sub.textContent = `${poolNightSession.division || 'Pool'} • Live Table Board`;
+      const ta = document.getElementById('tvTeamADisplay');
+      const tb = document.getElementById('tvTeamBDisplay');
+      const ts = document.getElementById('tvSitterDisplay');
+      const rc = document.getElementById('tvRacksCount');
+      const pillsObj = poolNightSession.drawnPills || {};
+      const activePills = [...(poolNightSession.teamA || []), ...(poolNightSession.teamB || [])].map(n => Number(pillsObj[n])).filter(v => Number.isFinite(v) && v > 0);
+      const lowPill = activePills.length ? Math.min(...activePills) : null;
+      const fmtTv = (n) => {
+        const num = pillsObj[n];
+        const isBr = lowPill !== null && Number(num) === lowPill;
+        return `${escapeHtml(n)}${num ? ` <span class="text-amber-300 text-2xl sm:text-3xl">#${num}</span>` : ''}${isBr ? ' <span class="inline-block align-middle text-xs sm:text-sm font-black uppercase px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 ml-1">BREAKS</span>' : ''}`;
+      };
+      if (ta) ta.innerHTML = (poolNightSession.teamA || []).length ? poolNightSession.teamA.map(fmtTv).join(' <span class="text-slate-500">&amp;</span> ') : 'Waiting for Draw';
+      if (tb) tb.innerHTML = (poolNightSession.teamB || []).length ? poolNightSession.teamB.map(fmtTv).join(' <span class="text-slate-500">&amp;</span> ') : 'Waiting for Draw';
+      if (ts) ts.innerHTML = poolNightSession.sitter ? fmtTv(poolNightSession.sitter) : 'None';
+      if (rc) rc.textContent = `${(poolNightSession.racks || []).length} rack${(poolNightSession.racks || []).length === 1 ? '' : 's'} tonight`;
+      const top5El = document.getElementById('tvTop5List');
+      if (top5El) {
+        const top5 = [...(state.poolPlayers || [])].sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 5);
+        top5El.innerHTML = top5.map((p, i) => `
+          <div class="rounded-xl bg-arena-950 border border-white/10 p-3 text-center">
+            <div class="text-xs font-bold text-slate-400">#${i + 1}</div>
+            <div class="text-base sm:text-lg font-black text-white truncate">${escapeHtml(p.name)}</div>
+            <div class="text-sm font-bold text-emerald-400">${Number(p.points) || 0} pts</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function toggleTvMode(show) {
+      const overlay = document.getElementById('tvModeOverlay');
+      if (!overlay) return;
+      overlay.classList.toggle('hidden', !show);
+      if (show) updateTvModeBoard();
+    }
+
+    async function reactToComment(id, emoji) {
+      try {
+        const res = await fetch('/api/comments/' + encodeURIComponent(id) + '/react', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emoji })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.comments)) allComments = data.comments;
+          renderBoardComments();
+          renderReportComments();
+          renderMediaModalComments();
+          renderGallery();
+          renderPoolRailbirdVideos();
+        }
+      } catch (e) {}
+    }
+
     function renderPoolRailbirdVideos() {
       const items = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
       const allRailbird = items
@@ -3172,6 +3392,12 @@
             </div>
           </div>
           <p class="text-xs text-slate-200 whitespace-pre-wrap break-words">${escapeHtml(c.text || '')}</p>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            ${['🔥', '🎱', '👏', '😂'].map(em => {
+              const cnt = (c.reactions && Number(c.reactions[em])) || 0;
+              return `<button type="button" onclick="reactToComment('${escapeHtml(c.id)}', '${em}')" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition border ${cnt > 0 ? 'bg-amber-500/15 border-amber-400/40 text-amber-200' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white hover:border-white/25'}">${em}${cnt > 0 ? ' ' + cnt : ''}</button>`;
+            }).join('')}
+          </div>
         </div>`;
     }
 
@@ -4996,6 +5222,7 @@
 
       renderAll();
       syncFromServer();
+    document.getElementById('papaTributeModal')?.addEventListener('click', (e) => { if (e.target.id === 'papaTributeModal') closePapaTributeModal(); });
     loadCommentsFromServer();
       switchTab('overview');
     });
@@ -5040,6 +5267,75 @@
       <div>
         <div id="pillShakerStatus" class="text-lg font-black text-white tracking-tight">Shaking the Pills...</div>
         <div id="pillShakerSub" class="text-xs text-amber-300/90 mt-1">16 pills in the bottle • Drawing tonight's teams</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- In Memory of Papa Tribute Modal -->
+  <div id="papaTributeModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full overflow-hidden border border-amber-500/40 shadow-2xl">
+      <div class="relative bg-gradient-to-b from-amber-500/20 via-arena-900 to-arena-950 p-6 text-center space-y-4">
+        <button type="button" onclick="closePapaTributeModal()" class="absolute top-3 right-3 p-1.5 rounded-lg bg-arena-900/80 hover:bg-arena-800 text-slate-300" aria-label="Close tribute">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <div class="inline-flex flex-col items-center justify-center px-4 py-2 rounded-2xl bg-arena-950 border border-amber-400/40 shadow-lg">
+          <span class="text-2xl font-black tracking-tight bg-gradient-to-r from-emerald-400 to-amber-400 bg-clip-text text-transparent leading-none">KJ♠</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 mt-1">Papa's Hand</span>
+        </div>
+        <div>
+          <h3 id="papaTributeTitle" class="text-xl font-black text-white">In Loving Memory of Papa</h3>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-amber-400 mt-0.5">Papa's Place • Est. 2004</p>
+        </div>
+        <div id="papaTributePhotoWrap" class="hidden">
+          <img id="papaTributePhotoImg" src="" alt="In memory of Papa" class="w-40 h-40 mx-auto rounded-2xl object-cover border-2 border-amber-400/40 shadow-xl" />
+        </div>
+        <p id="papaTributeBody" class="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap"></p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Big Screen / TV Mode Overlay -->
+  <div id="tvModeOverlay" class="hidden fixed inset-0 z-50 bg-arena-950 text-white p-6 sm:p-10 flex flex-col justify-between overflow-y-auto">
+    <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+      <div class="flex items-center gap-4">
+        <div class="px-3.5 py-2 rounded-2xl bg-arena-900 border border-amber-400/40 text-center">
+          <div class="text-2xl font-black bg-gradient-to-r from-emerald-400 to-amber-400 bg-clip-text text-transparent leading-none">KJ♠</div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300 mt-0.5">Papa's Hand</div>
+        </div>
+        <div>
+          <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white">Papa's Place Pool Night</h2>
+          <p id="tvModeSubtitle" class="text-base sm:text-xl text-emerald-400 font-bold mt-1">8-Ball • Live Table Board</p>
+        </div>
+      </div>
+      <button type="button" onclick="toggleTvMode(false)" class="px-5 py-3 rounded-2xl bg-arena-800 hover:bg-arena-700 border border-white/15 text-sm sm:text-base font-black text-white transition shrink-0">
+        Exit TV Mode
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8">
+      <div class="rounded-3xl bg-arena-900 border-2 border-emerald-500/40 p-8 text-center space-y-3 shadow-2xl">
+        <div class="text-sm sm:text-lg font-black uppercase tracking-widest text-emerald-400">Team A</div>
+        <div id="tvTeamADisplay" class="text-3xl sm:text-5xl font-black text-white leading-tight">—</div>
+      </div>
+      <div class="rounded-3xl bg-arena-900 border-2 border-amber-500/40 p-8 text-center space-y-3 shadow-2xl">
+        <div class="text-sm sm:text-lg font-black uppercase tracking-widest text-amber-400">Team B</div>
+        <div id="tvTeamBDisplay" class="text-3xl sm:text-5xl font-black text-white leading-tight">—</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div class="rounded-2xl bg-arena-900/90 border border-white/10 p-5 text-center">
+        <div class="text-xs sm:text-sm font-bold uppercase tracking-widest text-slate-400">Sitting Out (Next Pill)</div>
+        <div id="tvSitterDisplay" class="text-2xl sm:text-3xl font-black text-white mt-2">—</div>
+      </div>
+      <div class="lg:col-span-2 rounded-2xl bg-arena-900/90 border border-white/10 p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-xs sm:text-sm font-bold uppercase tracking-widest text-amber-400">Season Pool Top 5</div>
+          <div id="tvRacksCount" class="text-xs sm:text-sm font-bold text-slate-300">0 racks tonight</div>
+        </div>
+        <div id="tvTop5List" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5"></div>
       </div>
     </div>
   </div>
