@@ -1294,9 +1294,12 @@
             <textarea id="setChampText" rows="2" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-white focus:outline-none focus:border-emerald-500"></textarea>
           </div>
           <div class="md:col-span-2">
-            <label for="setLastTourneySummary" class="block text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1">Last Poker Tournament Winners &amp; Winnings (Top Ticker)</label>
-            <input id="setLastTourneySummary" type="text" placeholder="e.g. Dec 4 NLH: 1st Mike B ($240), 2nd Greg O ($140), 3rd Rob W ($80)" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-            <p class="text-[11px] text-slate-400 mt-1">Displays in the scrolling top ticker alongside the current month's schedule.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <label for="setLastTourneySummary" class="block text-xs font-semibold text-amber-400 uppercase tracking-wider">Last Poker Tournament Winners &amp; Winnings (Top Ticker)</label>
+              <button type="button" onclick="autoFillLastTourneySummary()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[11px] font-bold text-amber-300 transition">Auto-Fill from Latest TD Report</button>
+            </div>
+            <input id="setLastTourneySummary" type="text" placeholder="Leave blank to auto-pull from your latest TD report, or customize here" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Auto-updates from your newest uploaded TD report when left blank or when you upload a new report. You can still type custom notes anytime.</p>
           </div>
           <div class="md:col-span-2">
             <label for="setAppleMusicUrl" class="block text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1">Apple Music Playlist Link (Overview Player)</label>
@@ -2367,6 +2370,152 @@
       return generateRecurringScheduleForMonth(now.getFullYear(), now.getMonth());
     }
 
+    function formatOrdinalPlace(n) {
+      const num = parseInt(n, 10);
+      if (Number.isNaN(num) || num <= 0) return '';
+      const mod100 = num % 100;
+      if (mod100 >= 11 && mod100 <= 13) return num + 'th';
+      const mod10 = num % 10;
+      if (mod10 === 1) return num + 'st';
+      if (mod10 === 2) return num + 'nd';
+      if (mod10 === 3) return num + 'rd';
+      return num + 'th';
+    }
+
+    function parseMoneyNum(raw) {
+      const s = String(raw || '').replace(/,/g, '').trim();
+      const m = s.match(/\$?\s*(-?\d+(?:\.\d{1,2})?)/);
+      return m ? parseFloat(m[1]) : 0;
+    }
+
+    function formatShortMoney(val) {
+      const n = Number(val) || 0;
+      return Number.isInteger(n)
+        ? '$' + n.toLocaleString()
+        : '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getNewestTourneyReport() {
+      const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
+      if (!reports.length) return null;
+      return reports[0];
+    }
+
+    function extractLastTourneySummaryFromReport(report) {
+      if (!report || !report.content) return '';
+      const content = String(report.content || '');
+      const isHtml = report.format === 'html' || /<table|<html|<body/i.test(content);
+      let rows = [];
+
+      if (isHtml) {
+        try {
+          const doc = new DOMParser().parseFromString(content, 'text/html');
+          const tables = Array.from(doc.querySelectorAll('table'));
+          for (const tbl of tables) {
+            const trs = Array.from(tbl.querySelectorAll('tr'));
+            if (trs.length < 2) continue;
+            // Find a header row that has both name/player and place/winnings/payout
+            let headerIdx = -1;
+            let colName = -1, colPlace = -1, colWin = -1;
+            for (let r = 0; r < Math.min(trs.length, 4); r++) {
+              const cells = Array.from(trs[r].querySelectorAll('th, td')).map(c => c.textContent.replace(/\s+/g, ' ').trim().toLowerCase());
+              const ni = cells.findIndex(c => /(^|\b)(player|name|entrant)(\b|$)/.test(c) && !/team|table|event/.test(c));
+              const pi = cells.findIndex(c => /^(#|pos|place|finish|rank|fin)\.?$/.test(c) || /place|finish|rank/.test(c));
+              const wi = cells.findIndex(c => /winnings|payout|prize|won|cash|paid/.test(c) && !/fee|buy|bounty|ko/.test(c));
+              if (ni !== -1 && (pi !== -1 || wi !== -1)) {
+                headerIdx = r;
+                colName = ni;
+                colPlace = pi;
+                colWin = wi;
+                break;
+              }
+            }
+            if (headerIdx === -1) continue;
+            const tableEntries = [];
+            for (let r = headerIdx + 1; r < trs.length; r++) {
+              const cells = Array.from(trs[r].querySelectorAll('td, th')).map(c => c.textContent.replace(/\s+/g, ' ').trim());
+              if (cells.length <= colName) continue;
+              const name = cells[colName];
+              if (!name || /^(total|totals|average|summary|buy-?in|prize pool|payout)/i.test(name)) continue;
+              const placeRaw = colPlace !== -1 && cells[colPlace] ? cells[colPlace] : '';
+              const placeMatch = placeRaw.match(/\d+/);
+              const place = placeMatch ? parseInt(placeMatch[0], 10) : 0;
+              const win = colWin !== -1 && cells[colWin] ? parseMoneyNum(cells[colWin]) : 0;
+              if (place > 0 || win > 0) {
+                tableEntries.push({ name, place, win });
+              }
+            }
+            if (tableEntries.length) {
+              rows = tableEntries;
+              // Prefer a table that actually has money payouts
+              if (tableEntries.some(e => e.win > 0)) break;
+            }
+          }
+        } catch (err) {}
+      } else {
+        // Basic CSV/TSV fallback
+        const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length >= 2) {
+          const delim = lines[0].includes('\t') ? '\t' : ',';
+          const headers = lines[0].split(delim).map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+          const colName = headers.findIndex(c => /(player|name)/.test(c));
+          const colPlace = headers.findIndex(c => /(place|finish|rank|pos|^#$)/.test(c));
+          const colWin = headers.findIndex(c => /(winnings|payout|prize|won|cash)/.test(c) && !/buy|fee/.test(c));
+          if (colName !== -1 && (colPlace !== -1 || colWin !== -1)) {
+            for (let i = 1; i < lines.length; i++) {
+              const cells = lines[i].split(delim).map(c => c.replace(/^"|"$/g, '').trim());
+              const name = cells[colName] || '';
+              if (!name || /^(total|summary)/i.test(name)) continue;
+              const pm = (colPlace !== -1 ? (cells[colPlace] || '') : '').match(/\d+/);
+              const place = pm ? parseInt(pm[0], 10) : 0;
+              const win = colWin !== -1 ? parseMoneyNum(cells[colWin]) : 0;
+              if (place > 0 || win > 0) rows.push({ name, place, win });
+            }
+          }
+        }
+      }
+
+      if (!rows.length) return '';
+
+      // Sort by numeric place if available, otherwise by winnings desc
+      rows.sort((a, b) => {
+        if (a.place > 0 && b.place > 0) return a.place - b.place;
+        if (a.place > 0) return -1;
+        if (b.place > 0) return 1;
+        return b.win - a.win;
+      });
+
+      const paid = rows.filter(r => r.win > 0);
+      const top = (paid.length ? paid : rows).slice(0, 3);
+      if (!top.length) return '';
+
+      const parts = top.map((r, idx) => {
+        const ord = formatOrdinalPlace(r.place || (idx + 1));
+        return r.win > 0 ? `${ord} ${r.name} (${formatShortMoney(r.win)})` : `${ord} ${r.name}`;
+      });
+      const prefix = (report.date || report.title || '').trim();
+      return prefix ? `${prefix}: ${parts.join(', ')}` : parts.join(', ');
+    }
+
+    function autoFillLastTourneySummary() {
+      const report = getNewestTourneyReport();
+      if (!report) {
+        showToast('No saved TD report found yet.');
+        return;
+      }
+      const summary = extractLastTourneySummaryFromReport(report);
+      if (!summary) {
+        showToast('Could not detect winners/payouts in the latest report.');
+        return;
+      }
+      const input = document.getElementById('setLastTourneySummary');
+      if (input) input.value = summary;
+      state.siteSettings = { ...(state.siteSettings || {}), lastTourneySummary: summary };
+      saveState(true);
+      renderTicker();
+      showToast('Ticker auto-filled from latest TD report!');
+    }
+
     function renderTicker() {
       const now = new Date();
       const fullMonths = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
@@ -2393,9 +2542,12 @@
         }
       }
 
-      // Last Poker Tournament winners & winnings
+      // Last Poker Tournament winners & winnings (auto-pulls from latest TD report if blank)
+      const autoReportSummary = !manualSummary ? extractLastTourneySummaryFromReport(getNewestTourneyReport()) : '';
       if (manualSummary) {
         items.push(`🏆 LAST POKER TOURNAMENT: ${manualSummary}`);
+      } else if (autoReportSummary) {
+        items.push(`🏆 LAST POKER TOURNAMENT: ${autoReportSummary}`);
       } else if (lastEvent) {
         items.push(`🏆 LAST POKER TOURNAMENT: ${lastEvent.winner} won ${lastEvent.name} (${lastEvent.payout})`);
       }
@@ -5507,14 +5659,21 @@
         const title = document.getElementById('newReportTitle').value.trim() || pendingReportFile.filename;
         const date = document.getElementById('newReportDate').value.trim() || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         state.tourneyReports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
-        state.tourneyReports.unshift({
+        const newReportObj = {
           id: 'rep_' + Date.now(),
           title,
           date,
           filename: pendingReportFile.filename,
           format: pendingReportFile.format,
           content: pendingReportFile.content
-        });
+        };
+        state.tourneyReports.unshift(newReportObj);
+        const autoSummary = extractLastTourneySummaryFromReport(newReportObj);
+        if (autoSummary) {
+          state.siteSettings = { ...(state.siteSettings || {}), lastTourneySummary: autoSummary };
+          const sumInput = document.getElementById('setLastTourneySummary');
+          if (sumInput) sumInput.value = autoSummary;
+        }
         pendingReportFile = null;
         document.getElementById('newReportTitle').value = '';
         document.getElementById('newReportDate').value = '';
@@ -5522,7 +5681,7 @@
         document.getElementById('newReportStatus').textContent = 'Accepts .html, .htm, .csv, or .txt exports from The Tournament Director.';
         saveState(true);
         renderAll();
-        showToast('Tourney report saved!');
+        showToast(autoSummary ? 'Tourney report saved & ticker auto-updated!' : 'Tourney report saved!');
       });
 
       document.getElementById('tdReportDropdown').addEventListener('change', (e) => {
