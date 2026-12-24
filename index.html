@@ -3045,6 +3045,7 @@
               <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
             </div>
             <div class="text-sm font-bold text-white ${isSotn ? 'group-hover:text-amber-300' : 'group-hover:text-sky-300'} transition truncate">${escapeHtml(item.title)}</div>
+            ${getMediaCommentPreviewHtml(item, idx)}
           </div>
         </button>`;
       }).join('');
@@ -3089,6 +3090,7 @@
           renderBoardComments();
           renderReportComments();
           renderMediaModalComments();
+          renderGallery();
         }
       } catch (e) {}
     }
@@ -3114,6 +3116,7 @@
           renderBoardComments();
           renderReportComments();
           renderMediaModalComments();
+          renderGallery();
           showToast('Comment posted!');
           return true;
         }
@@ -3143,6 +3146,7 @@
           renderBoardComments();
           renderReportComments();
           renderMediaModalComments();
+          renderGallery();
           showToast('Comment deleted.');
         } else {
           showToast('Could not delete comment.');
@@ -3245,6 +3249,25 @@
       if (ok) textEl.value = '';
     }
 
+
+    function getMediaCommentPreviewHtml(item, idx) {
+      if (!item) return '';
+      const topic = 'video:' + String(item.id || item.src || idx).slice(0, 70);
+      const matches = (Array.isArray(allComments) ? allComments : []).filter(c => c && c.topic === topic);
+      if (!matches.length) {
+        return `<div class="mt-2 pt-2 border-t border-white/5 text-[11px] text-slate-500 flex items-center gap-1"><span>💬</span><span>No comments yet</span></div>`;
+      }
+      const latest = matches[0];
+      return `
+        <div class="mt-2 pt-2 border-t border-white/10 space-y-0.5">
+          <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-sky-400">
+            <span>💬 ${matches.length} comment${matches.length === 1 ? '' : 's'}</span>
+            <span class="text-slate-500 font-normal normal-case">${escapeHtml(formatCommentTime(latest.createdAt))}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 truncate"><strong class="text-amber-300">${escapeHtml(latest.author || '')}:</strong> ${escapeHtml(latest.text || '')}</p>
+        </div>`;
+    }
+
     function renderMediaModalComments() {
       const list = document.getElementById('mediaModalCommentsList');
       const cnt = document.getElementById('mediaModalCommentsCount');
@@ -3306,6 +3329,7 @@
                     <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
                   </div>
                   <div class="text-sm font-bold text-white group-hover:text-amber-300 transition truncate">${escapeHtml(item.title)}</div>
+                  ${isVideo ? getMediaCommentPreviewHtml(item, idx) : ''}
                 </div>
               </button>
             `;
