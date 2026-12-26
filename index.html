@@ -311,9 +311,14 @@
                 <p class="text-xs text-slate-400">Top 5 by Total Winnings</p>
               </div>
             </div>
-            <button data-goto="poker" class="text-xs font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1">
-              Full Table <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="openPoker2026Modal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-300 transition whitespace-nowrap">
+                2026 Stats
+              </button>
+              <button data-goto="poker" class="text-xs font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1 whitespace-nowrap">
+                Full Table <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
           <div id="overviewPokerTop" class="space-y-2.5"></div>
         </div>
@@ -849,6 +854,14 @@
             <select id="tdImportMode" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
               <option value="replace">Replace Entire Standings</option>
               <option value="merge">Merge / Add to Existing Standings</option>
+            </select>
+          </div>
+
+          <div id="tdPokerTargetWrap">
+            <label class="block text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1.5">Save Poker Stats To</label>
+            <select id="tdPokerTarget" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-amber-500/30 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="alltime">All-Time Standings (Default)</option>
+              <option value="2026">2026 Poker Stats (Popup Only)</option>
             </select>
           </div>
 
@@ -1896,6 +1909,7 @@
     "buyinsCost": 25.0
   }
 ],
+      pokerPlayers2026: [],
       recentPokerEvents: [],
       schedule: [
         { league: 'Pool', title: 'Week 13: Rack & Roll vs. Felt Sharks', date: 'Tue, Dec 22 • 7:00 PM', location: 'Tables 1–4 (8-Ball & 9-Ball)', badge: 'Featured Match' },
@@ -1978,6 +1992,7 @@
             if (!Array.isArray(parsed.archive)) parsed.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
+            if (!Array.isArray(parsed.pokerPlayers2026)) parsed.pokerPlayers2026 = [];
             if (!Array.isArray(parsed.mediaGallery)) parsed.mediaGallery = [];
             parsed.mediaGallery = ensureSeededMedia(parsed.mediaGallery);
             parsed.pokerPlayers = applyPermanentPokerMerges(parsed.pokerPlayers);
@@ -1998,6 +2013,7 @@
             if (!Array.isArray(remote.archive)) remote.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
+            if (!Array.isArray(remote.pokerPlayers2026)) remote.pokerPlayers2026 = [];
             if (!Array.isArray(remote.mediaGallery)) remote.mediaGallery = [];
             remote.mediaGallery = ensureSeededMedia(remote.mediaGallery);
             remote.pokerPlayers = applyPermanentPokerMerges(remote.pokerPlayers);
@@ -3705,6 +3721,111 @@
       });
     }
 
+    let poker2026Sort = { key: 'totalWinnings', dir: 'desc' };
+
+    function fmtPokerMoney(val) {
+      const n = Number(val) || 0;
+      const abs = Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return n < 0 ? '-$' + abs : '$' + abs;
+    }
+
+    function setPoker2026Sort(key) {
+      if (poker2026Sort.key === key) {
+        poker2026Sort.dir = poker2026Sort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        poker2026Sort = { key, dir: key === 'name' ? 'asc' : 'desc' };
+      }
+      renderPoker2026Modal();
+    }
+
+    function renderPoker2026Modal() {
+      const list = Array.isArray(state.pokerPlayers2026) ? [...state.pokerPlayers2026] : [];
+      const kpisEl = document.getElementById('p2026Kpis');
+      const bodyEl = document.getElementById('p2026TableBody');
+      const emptyEl = document.getElementById('p2026EmptyState');
+      const tableWrap = document.getElementById('p2026TableWrap');
+      const clearBtn = document.getElementById('p2026ClearBtn');
+      const isUnlocked = typeof adminUnlocked !== 'undefined' && adminUnlocked;
+
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !(isUnlocked && list.length > 0));
+      }
+
+      if (!list.length) {
+        if (kpisEl) kpisEl.innerHTML = '';
+        if (tableWrap) tableWrap.classList.add('hidden');
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (tableWrap) tableWrap.classList.remove('hidden');
+
+      const totalBuyins = list.reduce((s, p) => s + (Number(p.buyins) || 0), 0);
+      const totalWinnings = list.reduce((s, p) => s + (Number(p.totalWinnings) || 0), 0);
+      const totalHits = Math.round(list.reduce((s, p) => s + (Number(p.hits) || 0), 0));
+
+      if (kpisEl) {
+        const cards = [
+          { label: 'Players', val: String(list.length), cls: 'text-white' },
+          { label: 'Buy-Ins', val: String(Math.round(totalBuyins)), cls: 'text-slate-100' },
+          { label: 'Total Winnings', val: fmtPokerMoney(totalWinnings), cls: 'text-amber-400' },
+          { label: 'Total Hits', val: String(totalHits), cls: 'text-emerald-400' }
+        ];
+        kpisEl.innerHTML = cards.map(c => `
+          <div class="rounded-xl bg-arena-900/90 border border-white/10 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${c.label}</div>
+            <div class="text-base sm:text-lg font-black ${c.cls} mt-0.5">${c.val}</div>
+          </div>
+        `).join('');
+      }
+
+      list.sort((a, b) => {
+        const av = a[poker2026Sort.key] ?? (poker2026Sort.key === 'name' ? '' : 0);
+        const bv = b[poker2026Sort.key] ?? (poker2026Sort.key === 'name' ? '' : 0);
+        if (typeof av === 'string') return poker2026Sort.dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+        return poker2026Sort.dir === 'asc' ? (Number(av) - Number(bv)) : (Number(bv) - Number(av));
+      });
+
+      if (bodyEl) {
+        bodyEl.innerHTML = list.map((p, idx) => {
+          const take = Number(p.totalTake) || 0;
+          const podium = `${Math.round(Number(p.first) || 0)} / ${Math.round(Number(p.second) || 0)} / ${Math.round(Number(p.third) || 0)}`;
+          return `
+            <tr class="border-b border-white/5 hover:bg-white/5 transition">
+              <td class="py-2.5 px-2 text-xs font-black ${idx === 0 ? 'text-amber-400' : 'text-slate-400'}">${idx + 1}</td>
+              <td class="py-2.5 px-2 text-sm font-bold text-white whitespace-nowrap">${escapeHtml(p.name)}</td>
+              <td class="py-2.5 px-2 text-xs text-slate-300 text-right">${Math.round(Number(p.buyins) || 0)}</td>
+              <td class="py-2.5 px-2 text-xs text-slate-300 text-right">${Math.round(Number(p.hits) || 0)}</td>
+              <td class="py-2.5 px-2 text-xs text-slate-300 text-center whitespace-nowrap">${podium}</td>
+              <td class="py-2.5 px-2 text-xs font-black text-amber-400 text-right whitespace-nowrap">${fmtPokerMoney(p.totalWinnings)}</td>
+              <td class="py-2.5 px-2 text-xs font-bold ${take >= 0 ? 'text-emerald-400' : 'text-rose-400'} text-right whitespace-nowrap">${fmtPokerMoney(take)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function openPoker2026Modal() {
+      renderPoker2026Modal();
+      const m = document.getElementById('poker2026Modal');
+      if (m) m.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closePoker2026Modal() {
+      const m = document.getElementById('poker2026Modal');
+      if (m) m.classList.add('hidden');
+    }
+
+    function clearPoker2026Stats() {
+      if (!confirm('Clear all saved 2026 Poker Stats? Your All-Time standings will stay untouched.')) return;
+      state.pokerPlayers2026 = [];
+      saveState(true);
+      renderPoker2026Modal();
+      showToast('2026 Poker Stats cleared.');
+    }
+
     function openPapaTributeModal() {
       const cfg = { ...DEFAULT_DATA.siteSettings, ...(state.siteSettings || {}) };
       const modal = document.getElementById('papaTributeModal');
@@ -4854,6 +4975,10 @@
       const idxRank = findColIndex(headers, ['rank', 'place', 'finish', 'pos']);
 
       if (importLeague === 'poker') {
+        const target = (document.getElementById('tdPokerTarget')?.value || 'alltime');
+        const is2026 = target === '2026';
+        if (is2026 && !Array.isArray(state.pokerPlayers2026)) state.pokerPlayers2026 = [];
+        const targetList = is2026 ? state.pokerPlayers2026 : state.pokerPlayers;
         const idxBuyins = findColIndex(headers, ['buyins', 'events', 'games', 'played']);
         const idxHits = findColIndex(headers, ['hits', 'ko', 'kos', 'knockouts', 'bounties']);
         const idxTotalCost = findColIndex(headers, ['totalcost', 'cost']);
@@ -4866,7 +4991,7 @@
         const idx3rd = findColIndex(headers, ['3rd', 'third']);
         const idxBuyinsCost = findColIndex(headers, ['buyinscost']);
 
-        if (mode === 'replace') state.pokerPlayers = [];
+        if (mode === 'replace') targetList.length = 0;
 
         let eventWinner = '';
         let topPayout = 0;
@@ -4894,7 +5019,7 @@
             topPayout = totalWinnings;
           }
 
-          const existing = state.pokerPlayers.find(p => p.name.toLowerCase() === name.toLowerCase());
+          const existing = targetList.find(p => p.name.toLowerCase() === name.toLowerCase());
           if (existing && mode === 'merge') {
             existing.buyins = (existing.buyins || 0) + buyins;
             existing.hits = (existing.hits || 0) + hits;
@@ -4910,14 +5035,24 @@
           } else if (existing && mode === 'replace') {
             Object.assign(existing, { buyins, hits, totalCost, totalWinnings, totalTake, rebuys, rebuysCost, first, second, third, buyinsCost });
           } else {
-            state.pokerPlayers.push({
+            targetList.push({
               id: 'k_' + Date.now() + '_' + rIdx,
               name, buyins, hits, totalCost, totalWinnings, totalTake, rebuys, rebuysCost, first, second, third, buyinsCost
             });
           }
         });
 
-        state.pokerPlayers = applyPermanentPokerMerges(state.pokerPlayers);
+        if (is2026) {
+          state.pokerPlayers2026 = applyPermanentPokerMerges(targetList);
+          saveState(true);
+          renderAll();
+          document.getElementById('tdPreviewPanel').classList.add('hidden');
+          showToast(`Imported ${parsedImportRows.length} records into 2026 Poker Stats!`);
+          switchTab('overview');
+          openPoker2026Modal();
+          return;
+        }
+        state.pokerPlayers = applyPermanentPokerMerges(targetList);
 
         if (exportType === 'event' && eventWinner) {
           const evName = document.getElementById('tdEventName').value.trim() || 'Uploaded TD Event';
@@ -5920,6 +6055,7 @@
     document.getElementById('papaTributeModal')?.addEventListener('click', (e) => { if (e.target.id === 'papaTributeModal') closePapaTributeModal(); });
     loadCommentsFromServer();
     loadMainEventSignups();
+    document.getElementById('poker2026Modal')?.addEventListener('click', (e) => { if (e.target.id === 'poker2026Modal') closePoker2026Modal(); });
     document.getElementById('mainEventModal')?.addEventListener('click', (e) => { if (e.target.id === 'mainEventModal') closeMainEventModal(); });
       switchTab('overview');
     });
@@ -6078,6 +6214,52 @@
             <button type="button" onclick="copyMainEventRoster()" class="text-[11px] font-bold text-amber-400 hover:text-amber-300">Copy List</button>
           </div>
           <div id="meModalRosterList" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2026 Poker Season Stats Modal -->
+  <div id="poker2026Modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="glass-card rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-amber-500/40 shadow-2xl">
+      <div class="flex items-center justify-between gap-4 px-5 py-4 border-b border-white/10 bg-gradient-to-r from-amber-500/15 via-arena-900 to-arena-950 shrink-0">
+        <div>
+          <span class="text-[11px] font-black uppercase tracking-widest text-amber-400">Tournament Director Export</span>
+          <h3 class="text-xl sm:text-2xl font-black text-white">2026 Poker Stats</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="p2026ClearBtn" type="button" onclick="clearPoker2026Stats()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-bold text-rose-300 transition">Clear 2026</button>
+          <button type="button" onclick="closePoker2026Modal()" class="p-1.5 rounded-lg bg-arena-800 hover:bg-arena-700 text-slate-300" aria-label="Close 2026 stats">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div id="p2026Kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <div id="p2026EmptyState" class="hidden rounded-2xl bg-arena-900/80 border border-white/10 p-8 text-center space-y-3">
+          <div class="text-3xl">♠️</div>
+          <div class="text-base font-bold text-white">No 2026 Poker Stats uploaded yet</div>
+          <p class="text-xs text-slate-400 max-w-sm mx-auto">When you're ready, export your 2026 stats from The Tournament Director, head to <strong class="text-amber-300">TD Stats Upload</strong>, set <strong class="text-amber-300">Save Poker Stats To</strong> → <strong class="text-amber-300">2026 Poker Stats (Popup Only)</strong>, and upload it. Your All-Time standings won't be touched.</p>
+          <button type="button" onclick="closePoker2026Modal(); switchTab('upload');" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">Go to TD Stats Upload</button>
+        </div>
+
+        <div id="p2026TableWrap" class="hidden overflow-x-auto rounded-2xl border border-white/10 bg-arena-900/70">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-arena-950/60">
+                <th class="py-2.5 px-2">#</th>
+                <th class="py-2.5 px-2 cursor-pointer hover:text-white" onclick="setPoker2026Sort('name')">Player</th>
+                <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('buyins')">Buy-Ins</th>
+                <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('hits')">Hits</th>
+                <th class="py-2.5 px-2 text-center whitespace-nowrap">1st / 2nd / 3rd</th>
+                <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('totalWinnings')">Winnings</th>
+                <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('totalTake')">Take</th>
+              </tr>
+            </thead>
+            <tbody id="p2026TableBody"></tbody>
+          </table>
         </div>
       </div>
     </div>

@@ -102,6 +102,7 @@ app.post('/api/league', async (req, res) => {
   const saved = {
     poolPlayers,
     pokerPlayers,
+    pokerPlayers2026: Array.isArray(req.body.pokerPlayers2026) ? req.body.pokerPlayers2026 : [],
     recentPokerEvents: Array.isArray(recentPokerEvents) ? recentPokerEvents : [],
     schedule: Array.isArray(schedule) ? schedule : [],
     archive: Array.isArray(archive) ? archive : [],
