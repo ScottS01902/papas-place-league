@@ -643,6 +643,10 @@
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Full-season 2026 leaderboard — separate from your All-Time standings.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="poker2026Search" type="text" oninput="renderPoker2026Modal()" placeholder="Search player..." class="pl-9 pr-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          </div>
           <button type="button" onclick="switchTab('overview')" class="px-3.5 py-2 rounded-xl bg-arena-800 hover:bg-arena-700 border border-white/10 text-xs font-bold text-slate-200 transition">← Overview</button>
           <button type="button" onclick="switchTab('poker')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-300 transition">All-Time Poker</button>
           <button id="p2026ExportBtn" type="button" onclick="exportPoker2026Csv()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-emerald-300 transition">Export CSV</button>
@@ -659,21 +663,27 @@
         <button type="button" onclick="switchTab('upload')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">Go to TD Stats Upload</button>
       </div>
 
-      <div id="p2026TableWrap" class="hidden glass-card rounded-2xl overflow-hidden border border-white/10">
+      <div id="p2026TableWrap" class="hidden glass-card rounded-2xl overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="border-b border-white/10 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400 bg-arena-950/70">
-                <th class="py-3.5 px-4">#</th>
-                <th class="py-3.5 px-4 cursor-pointer hover:text-white" onclick="setPoker2026Sort('name')">Player</th>
-                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('buyins')">Buy-Ins</th>
-                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('hits')">Hits</th>
-                <th class="py-3.5 px-4 text-center whitespace-nowrap">1st / 2nd / 3rd</th>
-                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('totalWinnings')">Total Winnings</th>
-                <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" onclick="setPoker2026Sort('totalTake')">Total Take</th>
+              <tr class="bg-arena-900/90 border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
+                <th class="py-3.5 px-3 font-bold">#</th>
+                <th class="py-3.5 px-3 font-bold cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('name')">Name</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('buyins')">Buy-ins</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('hits')">Hits</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('totalCost')">Total Cost</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap text-amber-400" onclick="setPoker2026Sort('totalWinnings')">Total Winnings</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('totalTake')">Total Take</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('rebuys')">Rebuys</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('rebuysCost')">Rebuys Cost</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('first')">1st</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('second')">2nd</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('third')">3rd</th>
+                <th class="py-3.5 px-3 font-bold text-right cursor-pointer hover:text-white whitespace-nowrap" onclick="setPoker2026Sort('buyinsCost')">Buy-ins Cost</th>
               </tr>
             </thead>
-            <tbody id="p2026TableBody"></tbody>
+            <tbody id="p2026TableBody" class="divide-y divide-white/5"></tbody>
           </table>
         </div>
       </div>
@@ -3836,40 +3846,53 @@
         return poker2026Sort.dir === 'asc' ? (Number(av) - Number(bv)) : (Number(bv) - Number(av));
       });
 
+      const q2026 = (document.getElementById('poker2026Search')?.value || '').trim().toLowerCase();
+      const filtered = q2026 ? list.filter(p => String(p.name || '').toLowerCase().includes(q2026)) : list;
+
       if (bodyEl) {
-        bodyEl.innerHTML = list.map((p, idx) => {
-          const take = Number(p.totalTake) || 0;
-          const podium = `${Math.round(Number(p.first) || 0)} / ${Math.round(Number(p.second) || 0)} / ${Math.round(Number(p.third) || 0)}`;
-          return `
-            <tr class="border-b border-white/5 hover:bg-white/5 transition">
-              <td class="py-3 px-4 text-xs font-black"><span class="inline-flex items-center justify-center w-6 h-6 rounded-lg ${idx === 0 ? 'bg-amber-500 text-slate-950' : 'bg-arena-800 text-slate-300'}">${idx + 1}</span></td>
-              <td class="py-3 px-4 text-sm font-bold text-white whitespace-nowrap">${escapeHtml(p.name)}</td>
-              <td class="py-3 px-4 text-sm text-slate-300 text-right">${Math.round(Number(p.buyins) || 0)}</td>
-              <td class="py-3 px-4 text-sm text-slate-300 text-right">${Math.round(Number(p.hits) || 0)}</td>
-              <td class="py-3 px-4 text-sm text-slate-300 text-center whitespace-nowrap">${podium}</td>
-              <td class="py-3 px-4 text-sm font-black text-amber-400 text-right whitespace-nowrap">${fmtPokerMoney(p.totalWinnings)}</td>
-              <td class="py-3 px-4 text-sm font-bold ${take >= 0 ? 'text-emerald-400' : 'text-rose-400'} text-right whitespace-nowrap">${fmtPokerMoney(take)}</td>
+        if (!filtered.length) {
+          bodyEl.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">No 2026 poker players match your search.</td></tr>`;
+        } else {
+          bodyEl.innerHTML = filtered.map((p, idx) => `
+            <tr class="hover:bg-white/[0.03] transition whitespace-nowrap">
+              <td class="py-3 px-3 font-bold text-slate-400">${idx + 1}</td>
+              <td class="py-3 px-3 font-bold text-white">${escapeHtml(p.name)}</td>
+              <td class="py-3 px-3 text-right text-slate-300">${p.buyins ?? 0}</td>
+              <td class="py-3 px-3 text-right text-rose-400 font-semibold">${Math.round(Number(p.hits ?? 0))}</td>
+              <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(p.totalCost)}</td>
+              <td class="py-3 px-3 text-right font-black text-amber-400">${fmtMoney(p.totalWinnings)}</td>
+              <td class="py-3 px-3 text-right font-semibold ${(p.totalTake || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(p.totalTake)}</td>
+              <td class="py-3 px-3 text-right text-slate-300">${p.rebuys ?? 0}</td>
+              <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(p.rebuysCost)}</td>
+              <td class="py-3 px-3 text-right text-amber-300 font-bold">${p.first ?? 0}</td>
+              <td class="py-3 px-3 text-right text-slate-200">${p.second ?? 0}</td>
+              <td class="py-3 px-3 text-right text-slate-200">${p.third ?? 0}</td>
+              <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(p.buyinsCost)}</td>
             </tr>
-          `;
-        }).join('');
+          `).join('');
+        }
       }
     }
 
     function exportPoker2026Csv() {
       const list = Array.isArray(state.pokerPlayers2026) ? state.pokerPlayers2026 : [];
       if (!list.length) return;
-      const rows = [['Rank', 'Player', 'Buy-Ins', 'Hits', '1st', '2nd', '3rd', 'Total Winnings', 'Total Take']];
+      const rows = [['#', 'Name', 'Buy-ins', 'Hits', 'Total Cost', 'Total Winnings', 'Total Take', 'Rebuys', 'Rebuys Cost', '1st', '2nd', '3rd', 'Buy-ins Cost']];
       [...list].sort((a, b) => (Number(b.totalWinnings) || 0) - (Number(a.totalWinnings) || 0)).forEach((p, idx) => {
         rows.push([
           idx + 1,
           `"${String(p.name || '').replace(/"/g, '""')}"`,
-          Math.round(Number(p.buyins) || 0),
-          Math.round(Number(p.hits) || 0),
-          Math.round(Number(p.first) || 0),
-          Math.round(Number(p.second) || 0),
-          Math.round(Number(p.third) || 0),
+          p.buyins ?? 0,
+          Math.round(Number(p.hits ?? 0)),
+          (Number(p.totalCost) || 0).toFixed(2),
           (Number(p.totalWinnings) || 0).toFixed(2),
-          (Number(p.totalTake) || 0).toFixed(2)
+          (Number(p.totalTake) || 0).toFixed(2),
+          p.rebuys ?? 0,
+          (Number(p.rebuysCost) || 0).toFixed(2),
+          p.first ?? 0,
+          p.second ?? 0,
+          p.third ?? 0,
+          (Number(p.buyinsCost) || 0).toFixed(2)
         ]);
       });
       const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
