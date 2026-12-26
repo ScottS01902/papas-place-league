@@ -1460,7 +1460,12 @@
           <input id="hofWinnerInput" type="text" placeholder="Winner name" class="px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
           <button type="button" onclick="addHallOfFameEntry()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">Add Winner</button>
         </div>
-        <input id="hofNoteInput" type="text" placeholder="Optional note (e.g. Final Table Bounty King, 2004 Founding Champ)" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="hofNoteInput" type="text" placeholder="Optional note (e.g. Final Table Bounty King, 2004 Founding Champ)" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500" />
+          <select id="hofReportSelect" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-500">
+            <option value="">Link TD Summary Report (optional)</option>
+          </select>
+        </div>
         <div id="hofAdminList" class="space-y-2"></div>
       </div>
 
@@ -3965,31 +3970,172 @@
       if (bi && document.activeElement !== bi) bi.value = cfg.papaTributeBody || '';
     }
 
+    function findReportById(reportId) {
+      if (!reportId) return null;
+      const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
+      return reports.find(r => r && String(r.id) === String(reportId)) || null;
+    }
+
+    function extractPlayerWinningsFromReport(report, playerName) {
+      if (!report || !report.content || !playerName) return 0;
+      const target = String(playerName).trim().toLowerCase();
+      if (!target) return 0;
+      const content = String(report.content || '');
+      const isHtml = report.format === 'html' || /<table|<html|<body|<div|<p/i.test(content);
+
+      const matchesPlayer = (cand) => {
+        const c = String(cand || '').trim().toLowerCase();
+        if (!c) return false;
+        if (c === target) return true;
+        // Match first name (e.g. "Greg" matches "Greg O") or prefix word boundary
+        const tWord = target.split(/\s+/)[0];
+        const cWord = c.split(/\s+/)[0];
+        return tWord.length >= 2 && (cWord === tWord || c.startsWith(target + ' ') || target.startsWith(c + ' '));
+      };
+
+      if (isHtml) {
+        try {
+          const normalizedHtml = content
+            .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+            .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/(tr|p|div|li|h[1-6])>/gi, '\n')
+            .replace(/<\/(td|th)>/gi, ' ');
+          const textDoc = new DOMParser().parseFromString(normalizedHtml, 'text/html');
+          const fullText = (textDoc.body && textDoc.body.textContent) ? textDoc.body.textContent : '';
+          const lines = fullText.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+          // First look for TD Action Summary lines like "Greg O ranked 1st, received $225.00"
+          for (const line of lines) {
+            const stripped = line
+              .replace(/^\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s+\d{1,2}\/\d{1,2}\/\d{2,4}\s*[:\-–]?\s*/i, '')
+              .replace(/^\d{1,2}\/\d{1,2}\/\d{2,4}\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\s*[:\-–]?\s*/i, '')
+              .trim();
+            const rankedM = stripped.match(/^(.+?)\s+(?:ranked|finished|took|placed|received|won)\b.*?\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i);
+            if (rankedM && matchesPlayer(rankedM[1])) {
+              const amt = parseFloat(rankedM[2].replace(/,/g, ''));
+              if (amt > 0) return amt;
+            }
+          }
+
+          // Fallback: check structured tables
+          const doc = new DOMParser().parseFromString(content, 'text/html');
+          const tables = Array.from(doc.querySelectorAll('table'));
+          for (const tbl of tables) {
+            const trs = Array.from(tbl.querySelectorAll('tr'));
+            if (trs.length < 2) continue;
+            let headerIdx = -1, colName = -1, colWin = -1;
+            for (let r = 0; r < Math.min(trs.length, 4); r++) {
+              const cells = Array.from(trs[r].querySelectorAll('th, td')).map(c => c.textContent.replace(/\s+/g, ' ').trim().toLowerCase());
+              const ni = cells.findIndex(c => /(^|\b)(player|name|entrant)(\b|$)/.test(c) && !/team|table|event/.test(c));
+              const wi = cells.findIndex(c => /winnings|payout|prize|won|cash|paid/.test(c) && !/fee|buy|bounty|ko/.test(c));
+              if (ni !== -1 && wi !== -1) {
+                headerIdx = r; colName = ni; colWin = wi; break;
+              }
+            }
+            if (headerIdx === -1) continue;
+            for (let r = headerIdx + 1; r < trs.length; r++) {
+              const cells = Array.from(trs[r].querySelectorAll('td, th')).map(c => c.textContent.replace(/\s+/g, ' ').trim());
+              if (cells.length > Math.max(colName, colWin) && matchesPlayer(cells[colName])) {
+                const amt = parseMoneyNum(cells[colWin]);
+                if (amt > 0) return amt;
+              }
+            }
+          }
+        } catch (err) {}
+      }
+      return 0;
+    }
+
+    function openLinkedReport(reportId) {
+      const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
+      const idx = reports.findIndex(r => r && String(r.id) === String(reportId));
+      if (idx === -1) {
+        showToast('Linked TD report not found.');
+        return;
+      }
+      selectedReportIdx = idx;
+      switchTab('reports');
+      renderTourneyReports();
+    }
+
+    function updateHallOfFameReportLink(idx, reportId) {
+      if (!Array.isArray(state.hallOfFame) || !state.hallOfFame[idx]) return;
+      const entry = state.hallOfFame[idx];
+      entry.reportId = reportId || '';
+      const rep = findReportById(entry.reportId);
+      entry.winnings = rep ? extractPlayerWinningsFromReport(rep, entry.winner) : 0;
+      renderHallOfFame();
+      saveState(true);
+      showToast(entry.reportId ? 'TD report linked to champion card!' : 'TD report link removed.');
+    }
+
+    function syncHofReportOptions() {
+      const sel = document.getElementById('hofReportSelect');
+      if (!sel) return;
+      const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">Link TD Summary Report (optional)</option>` + reports.map(r => {
+        const label = [r.title || 'Report', r.date || ''].filter(Boolean).join(' — ');
+        return `<option value="${escapeHtml(r.id || '')}">${escapeHtml(label)}</option>`;
+      }).join('');
+      if (prev && reports.some(r => String(r.id) === String(prev))) sel.value = prev;
+    }
+
     function renderHallOfFame() {
+      syncHofReportOptions();
       const list = Array.isArray(state.hallOfFame) ? state.hallOfFame : [];
+      const reports = Array.isArray(state.tourneyReports) ? state.tourneyReports : [];
       const grid = document.getElementById('hallOfFameGrid');
       if (grid) {
         if (!list.length) {
           grid.innerHTML = `<div class="col-span-full rounded-xl bg-arena-900/60 border border-white/10 p-5 text-center text-xs text-slate-400">No champions added yet—add past Papa's Cup, Pool, and Poker winners under <strong class="text-white">TD Stats Upload → Manage Papa's Cup / Hall of Fame</strong>.</div>`;
         } else {
-          grid.innerHTML = list.map(entry => `
-            <div class="rounded-2xl bg-arena-900/90 border border-amber-500/25 p-4 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">${escapeHtml(entry.year || '')}</span>
-                <span class="text-[11px] font-semibold text-slate-400 truncate">${escapeHtml(entry.title || 'Champion')}</span>
+          grid.innerHTML = list.map(entry => {
+            const rep = findReportById(entry.reportId);
+            const liveWin = rep ? extractPlayerWinningsFromReport(rep, entry.winner) : (Number(entry.winnings) || 0);
+            const winBadge = liveWin > 0
+              ? `<span class="inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">💰 ${formatShortMoney(liveWin)}</span>`
+              : '';
+            const repBtn = rep
+              ? `<button type="button" onclick="openLinkedReport('${escapeHtml(rep.id)}')" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 transition">📄 View TD Report →</button>`
+              : '';
+            return `
+              <div class="rounded-2xl bg-arena-900/90 border border-amber-500/25 p-4 flex flex-col justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">${escapeHtml(entry.year || '')}</span>
+                    <span class="text-[11px] font-semibold text-slate-400 truncate">${escapeHtml(entry.title || 'Champion')}</span>
+                  </div>
+                  <div class="text-base font-black text-white pt-1 flex flex-wrap items-center gap-2">
+                    <span>🏆 ${escapeHtml(entry.winner || '')}</span>
+                    ${winBadge}
+                  </div>
+                  ${entry.note ? `<p class="text-[11px] text-slate-400">${escapeHtml(entry.note)}</p>` : ''}
+                </div>
+                ${repBtn ? `<div class="pt-1">${repBtn}</div>` : ''}
               </div>
-              <div class="text-base font-black text-white pt-1">🏆 ${escapeHtml(entry.winner || '')}</div>
-              ${entry.note ? `<p class="text-[11px] text-slate-400">${escapeHtml(entry.note)}</p>` : ''}
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       }
       const adminList = document.getElementById('hofAdminList');
       if (adminList) {
+        const repOpts = (selectedId) => `<option value="">No linked TD report</option>` + reports.map(r => {
+          const label = [r.title || 'Report', r.date || ''].filter(Boolean).join(' — ');
+          const sel = String(r.id) === String(selectedId || '') ? ' selected' : '';
+          return `<option value="${escapeHtml(r.id || '')}"${sel}>${escapeHtml(label)}</option>`;
+        }).join('');
+
         adminList.innerHTML = list.map((entry, idx) => `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-arena-900 border border-white/10 text-xs">
             <span class="text-slate-200 truncate"><strong class="text-amber-300">${escapeHtml(entry.year || '')}</strong> • ${escapeHtml(entry.title || 'Champion')} — <strong class="text-white">${escapeHtml(entry.winner || '')}</strong></span>
-            <button type="button" onclick="removeHallOfFameEntry(${idx})" class="text-rose-400 hover:text-rose-300 font-bold shrink-0">Remove</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <select onchange="updateHallOfFameReportLink(${idx}, this.value)" class="px-2 py-1 rounded-lg bg-arena-950 border border-white/10 text-[11px] text-slate-200 max-w-[200px] focus:outline-none focus:border-amber-500">
+                ${repOpts(entry.reportId)}
+              </select>
+              <button type="button" onclick="removeHallOfFameEntry(${idx})" class="text-rose-400 hover:text-rose-300 font-bold shrink-0">Remove</button>
+            </div>
           </div>
         `).join('');
       }
@@ -4000,13 +4146,16 @@
       const title = (document.getElementById('hofTitleInput')?.value || '').trim() || "Papa's Cup Champion";
       const winner = (document.getElementById('hofWinnerInput')?.value || '').trim();
       const note = (document.getElementById('hofNoteInput')?.value || '').trim();
+      const reportId = (document.getElementById('hofReportSelect')?.value || '').trim();
       if (!year || !winner) {
         showToast('Enter at least a Year and Winner name.');
         return;
       }
+      const rep = findReportById(reportId);
+      const winnings = rep ? extractPlayerWinningsFromReport(rep, winner) : 0;
       state.hallOfFame = Array.isArray(state.hallOfFame) ? state.hallOfFame : [];
-      state.hallOfFame.unshift({ year, title, winner, note });
-      ['hofYearInput', 'hofTitleInput', 'hofWinnerInput', 'hofNoteInput'].forEach(id => {
+      state.hallOfFame.unshift({ year, title, winner, note, reportId, winnings });
+      ['hofYearInput', 'hofTitleInput', 'hofWinnerInput', 'hofNoteInput', 'hofReportSelect'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
