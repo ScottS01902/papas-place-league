@@ -301,7 +301,7 @@
 
         <!-- Poker Top 5 -->
         <div class="glass-card rounded-2xl p-5 sm:p-6 gold-glow">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div class="flex items-center gap-2.5">
               <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
                 <i data-lucide="crown" class="w-5 h-5"></i>
@@ -312,9 +312,11 @@
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="openPoker2026Modal()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-300 transition whitespace-nowrap">
-                2026 Stats
-              </button>
+              <div class="inline-flex items-center rounded-lg bg-arena-900 border border-amber-400/25 p-0.5 gap-0.5">
+                <button type="button" onclick="openPokerSeasonPage('2024')" class="px-2 py-0.5 rounded-md hover:bg-amber-500/20 text-[11px] font-bold text-amber-300 transition whitespace-nowrap">2024</button>
+                <button type="button" onclick="openPokerSeasonPage('2025')" class="px-2 py-0.5 rounded-md hover:bg-amber-500/20 text-[11px] font-bold text-amber-300 transition whitespace-nowrap">2025</button>
+                <button type="button" onclick="openPokerSeasonPage('2026')" class="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-bold text-amber-200 transition whitespace-nowrap">2026</button>
+              </div>
               <button data-goto="poker" class="text-xs font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1 whitespace-nowrap">
                 Full Table <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
               </button>
@@ -637,10 +639,17 @@
     <!-- TAB: 2026 POKER STATS (Full Page View) -->
     <section id="tab-poker2026" class="tab-section hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Tournament Director 2026 Export</span>
-          <h2 class="text-2xl sm:text-3xl font-black text-white mt-0.5">2026 Poker Stats</h2>
-          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Full-season 2026 leaderboard — separate from your All-Time standings.</p>
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="p2026Eyebrow" class="text-xs font-bold uppercase tracking-widest text-amber-400">Tournament Director 2026 Export</span>
+            <div class="inline-flex items-center rounded-lg bg-arena-900 border border-white/10 p-0.5 gap-0.5">
+              <button type="button" data-season-btn="2024" onclick="openPokerSeasonPage('2024')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">2024</button>
+              <button type="button" data-season-btn="2025" onclick="openPokerSeasonPage('2025')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">2025</button>
+              <button type="button" data-season-btn="2026" onclick="openPokerSeasonPage('2026')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 transition">2026</button>
+            </div>
+          </div>
+          <h2 id="p2026Heading" class="text-2xl sm:text-3xl font-black text-white">2026 Poker Stats</h2>
+          <p id="p2026Sub" class="text-xs sm:text-sm text-slate-400">Full-season 2026 leaderboard — separate from your All-Time standings.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <div class="relative">
@@ -658,8 +667,8 @@
 
       <div id="p2026EmptyState" class="hidden glass-card rounded-2xl p-10 text-center space-y-3 border border-white/10">
         <div class="text-4xl">♠️</div>
-        <div class="text-lg font-bold text-white">No 2026 Poker Stats uploaded yet</div>
-        <p class="text-sm text-slate-400 max-w-md mx-auto">Export your 2026 stats from The Tournament Director, head to <strong class="text-amber-300">TD Stats Upload</strong>, set <strong class="text-amber-300">Save Poker Stats To</strong> → <strong class="text-amber-300">2026 Poker Stats</strong>, and upload it. Your All-Time standings won't be touched.</p>
+        <div id="p2026EmptyTitle" class="text-lg font-bold text-white">No 2026 Poker Stats uploaded yet</div>
+        <p id="p2026EmptyDesc" class="text-sm text-slate-400 max-w-md mx-auto">Export your 2026 stats from The Tournament Director, head to <strong class="text-amber-300">TD Stats Upload</strong>, set <strong class="text-amber-300">Save Poker Stats To</strong> → <strong class="text-amber-300">2026 Poker Stats</strong>, and upload it. Your All-Time standings won't be touched.</p>
         <button type="button" onclick="switchTab('upload')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">Go to TD Stats Upload</button>
       </div>
 
@@ -917,6 +926,8 @@
             <select id="tdPokerTarget" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-amber-500/30 text-sm text-white focus:outline-none focus:border-amber-500">
               <option value="alltime">All-Time Standings (Default)</option>
               <option value="2026">2026 Poker Stats (Full Page View)</option>
+              <option value="2025">2025 Poker Stats (Full Page View)</option>
+              <option value="2024">2024 Poker Stats (Full Page View)</option>
             </select>
           </div>
 
@@ -1970,6 +1981,8 @@
   }
 ],
       pokerPlayers2026: [],
+      pokerPlayers2025: [],
+      pokerPlayers2024: [],
       recentPokerEvents: [],
       schedule: [
         { league: 'Pool', title: 'Week 13: Rack & Roll vs. Felt Sharks', date: 'Tue, Dec 22 • 7:00 PM', location: 'Tables 1–4 (8-Ball & 9-Ball)', badge: 'Featured Match' },
@@ -2053,6 +2066,8 @@
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
             if (!Array.isArray(parsed.pokerPlayers2026)) parsed.pokerPlayers2026 = [];
+            if (!Array.isArray(parsed.pokerPlayers2025)) parsed.pokerPlayers2025 = [];
+            if (!Array.isArray(parsed.pokerPlayers2024)) parsed.pokerPlayers2024 = [];
             if (!Array.isArray(parsed.mediaGallery)) parsed.mediaGallery = [];
             parsed.mediaGallery = ensureSeededMedia(parsed.mediaGallery);
             parsed.pokerPlayers = applyPermanentPokerMerges(parsed.pokerPlayers);
@@ -2074,6 +2089,8 @@
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
             if (!Array.isArray(remote.pokerPlayers2026)) remote.pokerPlayers2026 = [];
+            if (!Array.isArray(remote.pokerPlayers2025)) remote.pokerPlayers2025 = [];
+            if (!Array.isArray(remote.pokerPlayers2024)) remote.pokerPlayers2024 = [];
             if (!Array.isArray(remote.mediaGallery)) remote.mediaGallery = [];
             remote.mediaGallery = ensureSeededMedia(remote.mediaGallery);
             remote.pokerPlayers = applyPermanentPokerMerges(remote.pokerPlayers);
@@ -3783,7 +3800,18 @@
       });
     }
 
+    let activePokerSeason = '2026';
     let poker2026Sort = { key: 'totalWinnings', dir: 'desc' };
+
+    function getSeasonKey(yr) {
+      return ['2024', '2025', '2026'].includes(String(yr)) ? 'pokerPlayers' + yr : 'pokerPlayers2026';
+    }
+
+    function openPokerSeasonPage(year) {
+      activePokerSeason = ['2024', '2025', '2026'].includes(String(year)) ? String(year) : '2026';
+      switchTab('poker2026');
+      renderPoker2026Modal();
+    }
 
     function fmtPokerMoney(val) {
       const n = Number(val) || 0;
@@ -3801,7 +3829,28 @@
     }
 
     function renderPoker2026Modal() {
-      const list = Array.isArray(state.pokerPlayers2026) ? [...state.pokerPlayers2026] : [];
+      const yr = activePokerSeason || '2026';
+      const sKey = getSeasonKey(yr);
+      const list = Array.isArray(state[sKey]) ? [...state[sKey]] : [];
+
+      const eyEl = document.getElementById('p2026Eyebrow');
+      const hdEl = document.getElementById('p2026Heading');
+      const sbEl = document.getElementById('p2026Sub');
+      const etEl = document.getElementById('p2026EmptyTitle');
+      const edEl = document.getElementById('p2026EmptyDesc');
+      if (eyEl) eyEl.textContent = `Tournament Director ${yr} Export`;
+      if (hdEl) hdEl.textContent = `${yr} Poker Stats`;
+      if (sbEl) sbEl.textContent = `Full-season ${yr} leaderboard — separate from your All-Time standings.`;
+      if (etEl) etEl.textContent = `No ${yr} Poker Stats uploaded yet`;
+      if (edEl) edEl.innerHTML = `Export your ${yr} stats from The Tournament Director, head to <strong class="text-amber-300">TD Stats Upload</strong>, set <strong class="text-amber-300">Save Poker Stats To</strong> → <strong class="text-amber-300">${yr} Poker Stats</strong>, and upload it. Your All-Time standings won't be touched.`;
+      const cBtnLbl = document.getElementById('p2026ClearBtn');
+      if (cBtnLbl) cBtnLbl.textContent = `Clear ${yr}`;
+      document.querySelectorAll('[data-season-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-season-btn') === yr;
+        btn.classList.toggle('bg-amber-500', active);
+        btn.classList.toggle('text-slate-950', active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
       const kpisEl = document.getElementById('p2026Kpis');
       const bodyEl = document.getElementById('p2026TableBody');
       const emptyEl = document.getElementById('p2026EmptyState');
@@ -3880,7 +3929,8 @@
     }
 
     function exportPoker2026Csv() {
-      const list = Array.isArray(state.pokerPlayers2026) ? state.pokerPlayers2026 : [];
+      const yr = activePokerSeason || '2026';
+      const list = Array.isArray(state[getSeasonKey(yr)]) ? state[getSeasonKey(yr)] : [];
       if (!list.length) return;
       const rows = [['#', 'Name', 'Buy-ins', 'Hits', 'Total Cost', 'Total Winnings', 'Total Take', 'Rebuys', 'Rebuys Cost', '1st', '2nd', '3rd', 'Buy-ins Cost']];
       [...list].sort((a, b) => (Number(b.totalWinnings) || 0) - (Number(a.totalWinnings) || 0)).forEach((p, idx) => {
@@ -3904,7 +3954,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'papas_place_poker_2026_stats.csv';
+      a.download = `papas_place_poker_${yr}_stats.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3920,11 +3970,12 @@
     }
 
     function clearPoker2026Stats() {
-      if (!confirm('Clear all saved 2026 Poker Stats? Your All-Time standings will stay untouched.')) return;
-      state.pokerPlayers2026 = [];
+      const yr = activePokerSeason || '2026';
+      if (!confirm(`Clear all saved ${yr} Poker Stats? Your All-Time standings and other seasons will stay untouched.`)) return;
+      state[getSeasonKey(yr)] = [];
       saveState(true);
       renderPoker2026Modal();
-      showToast('2026 Poker Stats cleared.');
+      showToast(`${yr} Poker Stats cleared.`);
     }
 
     function openPapaTributeModal() {
@@ -5221,9 +5272,10 @@
 
       if (importLeague === 'poker') {
         const target = (document.getElementById('tdPokerTarget')?.value || 'alltime');
-        const is2026 = target === '2026';
-        if (is2026 && !Array.isArray(state.pokerPlayers2026)) state.pokerPlayers2026 = [];
-        const targetList = is2026 ? state.pokerPlayers2026 : state.pokerPlayers;
+        const isSeason = ['2024', '2025', '2026'].includes(target);
+        const seasonKey = isSeason ? 'pokerPlayers' + target : null;
+        if (isSeason && !Array.isArray(state[seasonKey])) state[seasonKey] = [];
+        const targetList = isSeason ? state[seasonKey] : state.pokerPlayers;
         const idxBuyins = findColIndex(headers, ['buyins', 'events', 'games', 'played']);
         const idxHits = findColIndex(headers, ['hits', 'ko', 'kos', 'knockouts', 'bounties']);
         const idxTotalCost = findColIndex(headers, ['totalcost', 'cost']);
@@ -5287,14 +5339,13 @@
           }
         });
 
-        if (is2026) {
-          state.pokerPlayers2026 = applyPermanentPokerMerges(targetList);
+        if (isSeason) {
+          state[seasonKey] = applyPermanentPokerMerges(targetList);
           saveState(true);
           renderAll();
           document.getElementById('tdPreviewPanel').classList.add('hidden');
-          showToast(`Imported ${parsedImportRows.length} records into 2026 Poker Stats!`);
-          switchTab('overview');
-          openPoker2026Modal();
+          showToast(`Imported ${parsedImportRows.length} records into ${target} Poker Stats!`);
+          openPokerSeasonPage(target);
           return;
         }
         state.pokerPlayers = applyPermanentPokerMerges(targetList);
