@@ -2775,6 +2775,22 @@
       el.textContent = text ? `${text}   •   ${text}` : "Welcome to Papa's Place est. 2004";
     }
 
+    function getPoolWinPct(p) {
+      const m = Number(p && p.matches) || 0;
+      const w = Number(p && p.wins) || 0;
+      return m > 0 ? w / m : 0;
+    }
+
+    function comparePoolByPointsAndWinPct(a, b) {
+      const pd = (Number(b.points) || 0) - (Number(a.points) || 0);
+      if (pd !== 0) return pd;
+      const wd = getPoolWinPct(b) - getPoolWinPct(a);
+      if (Math.abs(wd) > 1e-9) return wd;
+      const winsD = (Number(b.wins) || 0) - (Number(a.wins) || 0);
+      if (winsD !== 0) return winsD;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    }
+
     function renderOverview() {
       const totalPoolMatches = state.poolPlayers.reduce((s, p) => s + (p.matches || 0), 0);
       const totalBAndR = state.poolPlayers.reduce((s, p) => s + (p.breakRuns || 0), 0);
@@ -2799,7 +2815,7 @@
         </div>
       `).join('');
 
-      const topPool = [...state.poolPlayers].sort((a, b) => b.points - a.points).slice(0, 5);
+      const topPool = [...state.poolPlayers].sort(comparePoolByPointsAndWinPct).slice(0, 5);
       document.getElementById('overviewPoolTop').innerHTML = topPool.map((p, idx) => {
         const pct = p.matches > 0 ? Math.round((p.wins / p.matches) * 100) : 0;
         return `
@@ -2875,7 +2891,14 @@
           const av = a[poolSort.key];
           const bv = b[poolSort.key];
           if (typeof av === 'string') return poolSort.dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
-          return poolSort.dir === 'asc' ? av - bv : bv - av;
+          const diff = poolSort.dir === 'asc' ? av - bv : bv - av;
+          if (diff !== 0) return diff;
+          if (poolSort.key === 'points') {
+            const wp = getPoolWinPct(b) - getPoolWinPct(a);
+            if (Math.abs(wp) > 1e-9) return poolSort.dir === 'asc' ? -wp : wp;
+            return poolSort.dir === 'asc' ? ((Number(a.wins) || 0) - (Number(b.wins) || 0)) : ((Number(b.wins) || 0) - (Number(a.wins) || 0));
+          }
+          return 0;
         });
     }
 
@@ -5022,7 +5045,7 @@
     }
 
     function openPlayerModal(name) {
-      const poolRanked = [...state.poolPlayers].sort((a, b) => b.points - a.points);
+      const poolRanked = [...state.poolPlayers].sort(comparePoolByPointsAndWinPct);
       const pokerRanked = [...state.pokerPlayers].sort((a, b) => (b.totalWinnings || 0) - (a.totalWinnings || 0));
       const poolIdx = poolRanked.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
       const pokerIdx = pokerRanked.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
@@ -5176,7 +5199,7 @@
     function renderPoolChart() {
       const ctx = document.getElementById('poolChart');
       if (!ctx) return;
-      const top = [...state.poolPlayers].sort((a, b) => b.points - a.points).slice(0, 8);
+      const top = [...state.poolPlayers].sort(comparePoolByPointsAndWinPct).slice(0, 8);
       if (poolChartInstance) poolChartInstance.destroy();
       poolChartInstance = new Chart(ctx, {
         type: 'bar',
