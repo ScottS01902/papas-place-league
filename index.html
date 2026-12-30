@@ -474,6 +474,36 @@
           </table>
         </div>
       </div>
+
+      <!-- Doubles / Team Pairing Records -->
+      <div id="poolTeamsCard" class="glass-card rounded-2xl p-5 space-y-4 border border-emerald-500/20">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+              Doubles Team / Pairing Records
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Tracks how every 2-player pairing performs automatically whenever you log a 2v2 rack in <strong class="text-slate-200">Pool Night Tracker</strong>.</p>
+          </div>
+          <button id="poolTeamsClearBtn" type="button" onclick="clearPoolTeams()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-bold text-rose-300 transition w-fit">Clear Team Stats</button>
+        </div>
+        <div id="poolTeamsFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="poolTeamsWrap" class="overflow-x-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-arena-900/90 border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-3 font-bold">#</th>
+                <th class="py-3 px-3 font-bold whitespace-nowrap">Team Pairing</th>
+                <th class="py-3 px-3 font-bold text-right whitespace-nowrap">MP</th>
+                <th class="py-3 px-3 font-bold text-right whitespace-nowrap">W</th>
+                <th class="py-3 px-3 font-bold text-right whitespace-nowrap">L</th>
+                <th class="py-3 px-3 font-bold text-right whitespace-nowrap text-emerald-400">Win %</th>
+              </tr>
+            </thead>
+            <tbody id="poolTeamsTableBody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
       </div>
 
       <!-- Pool Railbird Videos Sub-Tab -->
@@ -1624,6 +1654,7 @@
 
   <script>
     const DEFAULT_DATA = {
+      poolTeams: [],
       poolPlayers: [
         { id: 'p1', name: 'Rob', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
         { id: 'p2', name: 'Scott', team: "Papa's Place", division: '8-Ball', matches: 0, wins: 0, losses: 0, racksWon: 0, breakRuns: 0, points: 0 },
@@ -2065,6 +2096,7 @@
             if (!Array.isArray(parsed.archive)) parsed.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
+            if (!Array.isArray(parsed.poolTeams)) parsed.poolTeams = [];
             if (!Array.isArray(parsed.pokerPlayers2026)) parsed.pokerPlayers2026 = [];
             if (!Array.isArray(parsed.pokerPlayers2025)) parsed.pokerPlayers2025 = [];
             if (!Array.isArray(parsed.pokerPlayers2024)) parsed.pokerPlayers2024 = [];
@@ -2088,6 +2120,7 @@
             if (!Array.isArray(remote.archive)) remote.archive = JSON.parse(JSON.stringify(DEFAULT_DATA.archive));
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
+            if (!Array.isArray(remote.poolTeams)) remote.poolTeams = [];
             if (!Array.isArray(remote.pokerPlayers2026)) remote.pokerPlayers2026 = [];
             if (!Array.isArray(remote.pokerPlayers2025)) remote.pokerPlayers2025 = [];
             if (!Array.isArray(remote.pokerPlayers2024)) remote.pokerPlayers2024 = [];
@@ -2367,6 +2400,7 @@
       renderFullPhotoAlbumBanner();
       renderPoolNightPlayerDropdown();
       renderHallOfFame();
+      renderPoolTeams();
       renderPoker2026Modal();
       renderMainEventUI();
       syncMainEventInputs();
@@ -3976,6 +4010,106 @@
       saveState(true);
       renderPoker2026Modal();
       showToast(`${yr} Poker Stats cleared.`);
+    }
+
+    let poolTeamsFilter = 'all';
+
+    function getPairKey(names) {
+      return names.map(n => String(n || '').trim()).filter(Boolean).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+    }
+
+    function updatePoolTeamPairing(names, isWin, delta = 1) {
+      if (!Array.isArray(names) || names.length !== 2) return;
+      const sorted = getPairKey(names);
+      if (sorted.length !== 2) return;
+      const key = sorted.map(n => n.toLowerCase()).join('|');
+      if (!Array.isArray(state.poolTeams)) state.poolTeams = [];
+      let rec = state.poolTeams.find(t => t && t.key === key);
+      if (!rec) {
+        if (delta < 0) return;
+        rec = { key, players: sorted, wins: 0, losses: 0 };
+        state.poolTeams.push(rec);
+      }
+      if (isWin) rec.wins = Math.max(0, (Number(rec.wins) || 0) + delta);
+      else rec.losses = Math.max(0, (Number(rec.losses) || 0) + delta);
+      state.poolTeams = state.poolTeams.filter(t => (Number(t.wins) || 0) + (Number(t.losses) || 0) > 0);
+    }
+
+    function setPoolTeamsFilter(name) {
+      poolTeamsFilter = name || 'all';
+      renderPoolTeams();
+    }
+
+    function clearPoolTeams() {
+      if (!confirm('Clear all Doubles Team / Pairing records? Individual player stats will stay untouched.')) return;
+      state.poolTeams = [];
+      saveState(true);
+      renderPoolTeams();
+      showToast('Team pairing records cleared.');
+    }
+
+    function renderPoolTeams() {
+      const teams = Array.isArray(state.poolTeams) ? [...state.poolTeams] : [];
+      const bar = document.getElementById('poolTeamsFilterBar');
+      const tbody = document.getElementById('poolTeamsTableBody');
+      const clearBtn = document.getElementById('poolTeamsClearBtn');
+      const isUnlocked = typeof adminUnlocked !== 'undefined' && adminUnlocked;
+      if (clearBtn) clearBtn.classList.toggle('hidden', !(isUnlocked && teams.length > 0));
+
+      const playerNamesSet = new Set();
+      (state.poolPlayers || []).forEach(p => { if (p && p.name) playerNamesSet.add(String(p.name).trim()); });
+      teams.forEach(t => (t.players || []).forEach(n => playerNamesSet.add(String(n).trim())));
+      const allPlayers = Array.from(playerNamesSet).sort((a, b) => a.localeCompare(b));
+
+      if (bar) {
+        const pill = (label, val) => {
+          const active = poolTeamsFilter.toLowerCase() === val.toLowerCase();
+          return `<button type="button" onclick="setPoolTeamsFilter('${escapeHtml(val)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${active ? 'bg-emerald-500 text-slate-950' : 'bg-arena-900 hover:bg-arena-800 border border-white/10 text-slate-300'}">${escapeHtml(label)}</button>`;
+        };
+        bar.innerHTML = pill('All Pairs', 'all') + allPlayers.map(n => pill(n, n)).join('');
+      }
+
+      if (!tbody) return;
+      let filtered = teams;
+      if (poolTeamsFilter !== 'all') {
+        const q = poolTeamsFilter.toLowerCase();
+        filtered = teams.filter(t => (t.players || []).some(n => String(n).toLowerCase() === q));
+      }
+      if (!filtered.length) {
+        const msg = !teams.length
+          ? 'No 2v2 team records logged yet — pairings record automatically starting with your next 2v2 rack in Pool Night Tracker.'
+          : `No team pairings recorded with ${escapeHtml(poolTeamsFilter)} yet.`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-3 text-center text-xs text-slate-400">${msg}</td></tr>`;
+        return;
+      }
+
+      filtered.sort((a, b) => {
+        const amp = (Number(a.wins) || 0) + (Number(a.losses) || 0);
+        const bmp = (Number(b.wins) || 0) + (Number(b.losses) || 0);
+        const apct = amp > 0 ? (Number(a.wins) || 0) / amp : 0;
+        const bpct = bmp > 0 ? (Number(b.wins) || 0) / bmp : 0;
+        if (bpct !== apct) return bpct - apct;
+        if ((Number(b.wins) || 0) !== (Number(a.wins) || 0)) return (Number(b.wins) || 0) - (Number(a.wins) || 0);
+        return bmp - amp;
+      });
+
+      tbody.innerHTML = filtered.map((t, idx) => {
+        const w = Number(t.wins) || 0;
+        const l = Number(t.losses) || 0;
+        const mp = w + l;
+        const pct = mp > 0 ? ((w / mp) * 100).toFixed(1) + '%' : '0.0%';
+        const label = (t.players || []).join(' & ');
+        return `
+          <tr class="hover:bg-white/[0.03] transition whitespace-nowrap">
+            <td class="py-2.5 px-3 font-bold text-slate-400">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${escapeHtml(label)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${mp}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-400">${w}</td>
+            <td class="py-2.5 px-3 text-right text-rose-400">${l}</td>
+            <td class="py-2.5 px-3 text-right font-black text-emerald-400">${pct}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function openPapaTributeModal() {
@@ -5848,6 +5982,8 @@
           pl.matches = (Number(pl.matches) || 0) + 1;
           pl.losses = (Number(pl.losses) || 0) + 1;
         });
+        updatePoolTeamPairing(winners, true, 1);
+        updatePoolTeamPairing(losers, false, 1);
         if (bnrPlayer) {
           const bp = ensurePoolPlayer(bnrPlayer, div);
           bp.breakRuns = (Number(bp.breakRuns) || 0) + 1;
@@ -5949,6 +6085,8 @@
             pl.losses = Math.max(0, (Number(pl.losses) || 0) - 1);
           }
         });
+        updatePoolTeamPairing(last.winners, true, -1);
+        updatePoolTeamPairing(last.losers, false, -1);
         if (last.bnrPlayer) {
           const bp = state.poolPlayers.find(x => String(x.name).trim().toLowerCase() === last.bnrPlayer.toLowerCase());
           if (bp) {
