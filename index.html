@@ -6136,18 +6136,22 @@
         }
         state.externalLinks = Array.isArray(state.externalLinks) ? state.externalLinks : [];
         state.mediaGallery = Array.isArray(state.mediaGallery) ? state.mediaGallery : [];
+        const category = document.getElementById('railbirdClipCategory')?.value || 'general';
         state.mediaGallery.unshift({
           id: 'rb_' + Date.now(),
           type: 'video',
+          category,
           title: isRailbirdUrl(url) ? `🎱 ${title} (Railbird)` : `🎱 ${title}`,
           date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
           src: safeExternalUrl(url)
         });
         document.getElementById('railbirdClipTitle').value = '';
         document.getElementById('railbirdClipUrl').value = '';
+        const catEl = document.getElementById('railbirdClipCategory');
+        if (catEl) catEl.value = 'general';
         saveState(true);
         renderAll();
-        showToast('Railbird highlight saved to Gallery!');
+        showToast(category === 'shot_of_the_night' ? 'Saved to 🔥 Shot of the Night!' : 'Railbird highlight saved to Gallery!');
       });
 
       document.getElementById('mergePlayersBtn').addEventListener('click', () => {
