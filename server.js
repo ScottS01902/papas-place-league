@@ -103,6 +103,7 @@ app.post('/api/league', async (req, res) => {
     poolPlayers,
     poolTeams: Array.isArray(req.body.poolTeams) ? req.body.poolTeams : [],
     pokerPlayers,
+    pokerPlayers2027: Array.isArray(req.body.pokerPlayers2027) ? req.body.pokerPlayers2027 : [],
     pokerPlayers2026: Array.isArray(req.body.pokerPlayers2026) ? req.body.pokerPlayers2026 : [],
     pokerPlayers2025: Array.isArray(req.body.pokerPlayers2025) ? req.body.pokerPlayers2025 : [],
     pokerPlayers2024: Array.isArray(req.body.pokerPlayers2024) ? req.body.pokerPlayers2024 : [],

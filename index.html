@@ -315,7 +315,8 @@
               <div class="inline-flex items-center rounded-lg bg-arena-900 border border-amber-400/25 p-0.5 gap-0.5">
                 <button type="button" onclick="openPokerSeasonPage('2024')" class="px-2 py-0.5 rounded-md hover:bg-amber-500/20 text-[11px] font-bold text-amber-300 transition whitespace-nowrap">2024</button>
                 <button type="button" onclick="openPokerSeasonPage('2025')" class="px-2 py-0.5 rounded-md hover:bg-amber-500/20 text-[11px] font-bold text-amber-300 transition whitespace-nowrap">2025</button>
-                <button type="button" onclick="openPokerSeasonPage('2026')" class="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-bold text-amber-200 transition whitespace-nowrap">2026</button>
+                <button type="button" onclick="openPokerSeasonPage('2026')" class="px-2 py-0.5 rounded-md hover:bg-amber-500/20 text-[11px] font-bold text-amber-300 transition whitespace-nowrap">2026</button>
+                <button type="button" onclick="openPokerSeasonPage('2027')" class="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-bold text-amber-200 transition whitespace-nowrap">2027</button>
               </div>
               <button data-goto="poker" class="text-xs font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1 whitespace-nowrap">
                 Full Table <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
@@ -675,7 +676,8 @@
             <div class="inline-flex items-center rounded-lg bg-arena-900 border border-white/10 p-0.5 gap-0.5">
               <button type="button" data-season-btn="2024" onclick="openPokerSeasonPage('2024')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">2024</button>
               <button type="button" data-season-btn="2025" onclick="openPokerSeasonPage('2025')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">2025</button>
-              <button type="button" data-season-btn="2026" onclick="openPokerSeasonPage('2026')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 transition">2026</button>
+              <button type="button" data-season-btn="2026" onclick="openPokerSeasonPage('2026')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">2026</button>
+              <button type="button" data-season-btn="2027" onclick="openPokerSeasonPage('2027')" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-500 text-slate-950 transition">2027</button>
             </div>
           </div>
           <h2 id="p2026Heading" class="text-2xl sm:text-3xl font-black text-white">2026 Poker Stats</h2>
@@ -946,8 +948,8 @@
           <div>
             <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Import Mode</label>
             <select id="tdImportMode" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="merge" selected>Merge / Add to Existing Standings (Safe Default)</option>
               <option value="replace">Replace Entire Standings</option>
-              <option value="merge">Merge / Add to Existing Standings</option>
             </select>
           </div>
 
@@ -955,6 +957,7 @@
             <label class="block text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1.5">Save Poker Stats To</label>
             <select id="tdPokerTarget" class="w-full px-3 py-2 rounded-xl bg-arena-900 border border-amber-500/30 text-sm text-white focus:outline-none focus:border-amber-500">
               <option value="alltime">All-Time Standings (Default)</option>
+              <option value="2027">2027 Poker Stats (Full Page View)</option>
               <option value="2026">2026 Poker Stats (Full Page View)</option>
               <option value="2025">2025 Poker Stats (Full Page View)</option>
               <option value="2024">2024 Poker Stats (Full Page View)</option>
@@ -2011,6 +2014,7 @@
     "buyinsCost": 25.0
   }
 ],
+      pokerPlayers2027: [],
       pokerPlayers2026: [],
       pokerPlayers2025: [],
       pokerPlayers2024: [],
@@ -2097,6 +2101,7 @@
             if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
             if (!Array.isArray(parsed.tourneyReports)) parsed.tourneyReports = [];
             if (!Array.isArray(parsed.poolTeams)) parsed.poolTeams = [];
+            if (!Array.isArray(parsed.pokerPlayers2027)) parsed.pokerPlayers2027 = [];
             if (!Array.isArray(parsed.pokerPlayers2026)) parsed.pokerPlayers2026 = [];
             if (!Array.isArray(parsed.pokerPlayers2025)) parsed.pokerPlayers2025 = [];
             if (!Array.isArray(parsed.pokerPlayers2024)) parsed.pokerPlayers2024 = [];
@@ -2121,6 +2126,7 @@
             if (!Array.isArray(remote.externalLinks)) remote.externalLinks = [];
             if (!Array.isArray(remote.tourneyReports)) remote.tourneyReports = [];
             if (!Array.isArray(remote.poolTeams)) remote.poolTeams = [];
+            if (!Array.isArray(remote.pokerPlayers2027)) remote.pokerPlayers2027 = [];
             if (!Array.isArray(remote.pokerPlayers2026)) remote.pokerPlayers2026 = [];
             if (!Array.isArray(remote.pokerPlayers2025)) remote.pokerPlayers2025 = [];
             if (!Array.isArray(remote.pokerPlayers2024)) remote.pokerPlayers2024 = [];
@@ -3861,11 +3867,11 @@
     let poker2026Sort = { key: 'totalWinnings', dir: 'desc' };
 
     function getSeasonKey(yr) {
-      return ['2024', '2025', '2026'].includes(String(yr)) ? 'pokerPlayers' + yr : 'pokerPlayers2026';
+      return ['2024', '2025', '2026', '2027'].includes(String(yr)) ? 'pokerPlayers' + yr : 'pokerPlayers2026';
     }
 
     function openPokerSeasonPage(year) {
-      activePokerSeason = ['2024', '2025', '2026'].includes(String(year)) ? String(year) : '2026';
+      activePokerSeason = ['2024', '2025', '2026', '2027'].includes(String(year)) ? String(year) : '2026';
       switchTab('poker2026');
       renderPoker2026Modal();
     }
@@ -5429,7 +5435,7 @@
 
       if (importLeague === 'poker') {
         const target = (document.getElementById('tdPokerTarget')?.value || 'alltime');
-        const isSeason = ['2024', '2025', '2026'].includes(target);
+        const isSeason = ['2024', '2025', '2026', '2027'].includes(target);
         const seasonKey = isSeason ? 'pokerPlayers' + target : null;
         if (isSeason && !Array.isArray(state[seasonKey])) state[seasonKey] = [];
         const targetList = isSeason ? state[seasonKey] : state.pokerPlayers;
@@ -5445,6 +5451,15 @@
         const idx3rd = findColIndex(headers, ['3rd', 'third']);
         const idxBuyinsCost = findColIndex(headers, ['buyinscost']);
 
+        if (mode === 'replace' && !isSeason && targetList.length > 0) {
+          const ok = confirm(
+            `⚠️ Replace Entire All-Time Standings?\n\nThis will overwrite all ${targetList.length} players currently in your Lifetime Poker table with only the ${parsedImportRows.length} rows in this file.\n\nClick OK ONLY if you are uploading a full Lifetime export (or Cancel to switch to Merge / Add).`
+          );
+          if (!ok) {
+            showToast('Import cancelled — All-Time standings were NOT changed.');
+            return;
+          }
+        }
         if (mode === 'replace') targetList.length = 0;
 
         let eventWinner = '';
