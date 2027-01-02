@@ -1222,6 +1222,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="p-3.5 rounded-xl bg-arena-900 border border-white/10 space-y-2.5">
             <div class="text-xs font-bold uppercase tracking-wider text-amber-400">🏆 Ultimate 1st Place Winner</div>
+            <img id="champFirstPreview" src="" alt="1st place preview" class="hidden w-full h-36 object-cover rounded-xl border border-amber-500/30 bg-arena-950" />
             <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-bold text-amber-300 cursor-pointer transition">
               <i data-lucide="camera" class="w-4 h-4"></i>
               <span id="champFirstFileLabel">Upload 1st Place Photo</span>
@@ -1231,6 +1232,7 @@
           </div>
           <div class="p-3.5 rounded-xl bg-arena-900 border border-white/10 space-y-2.5">
             <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">🥈 Top 2–3 Finalists</div>
+            <img id="champTopPreview" src="" alt="Top 2–3 preview" class="hidden w-full h-36 object-cover rounded-xl border border-emerald-500/30 bg-arena-950" />
             <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-bold text-emerald-300 cursor-pointer transition">
               <i data-lucide="camera" class="w-4 h-4"></i>
               <span id="champTopFileLabel">Upload Top 2–3 Photo</span>
@@ -2241,6 +2243,18 @@
       if (statusEl) {
         const count = (spot.firstImg ? 1 : 0) + (spot.topImg ? 1 : 0);
         statusEl.textContent = count ? `${count} spotlight photo${count === 2 ? 's' : ''} currently live on Overview.` : 'No spotlight photos uploaded yet.';
+      }
+      const firstPrev = document.getElementById('champFirstPreview');
+      if (firstPrev) {
+        const fp = pendingChampFirstImg || spot.firstImg || '';
+        if (fp) { firstPrev.src = fp; firstPrev.classList.remove('hidden'); }
+        else { firstPrev.removeAttribute('src'); firstPrev.classList.add('hidden'); }
+      }
+      const topPrev = document.getElementById('champTopPreview');
+      if (topPrev) {
+        const tp = pendingChampTopImg || spot.topImg || '';
+        if (tp) { topPrev.src = tp; topPrev.classList.remove('hidden'); }
+        else { topPrev.removeAttribute('src'); topPrev.classList.add('hidden'); }
       }
 
       if (!section || !grid) return;
@@ -5904,34 +5918,58 @@
         e.target.value = '';
       });
 
-      function bindSpotFileInput(inputId, labelId, setFn) {
+      function bindSpotFileInput(inputId, labelId, previewId, setFn) {
         const inp = document.getElementById(inputId);
         if (!inp) return;
         inp.addEventListener('change', (e) => {
           const file = e.target.files[0];
           if (!file) return;
+          const name = file.name || 'photo';
+          const isHeic = /\.hei[cf]$/i.test(name) || /hei[cf]/i.test(file.type || '');
+          const lbl = document.getElementById(labelId);
+          const resetInput = () => { e.target.value = ''; };
           const reader = new FileReader();
+          reader.onerror = () => {
+            resetInput();
+            showToast(`Could not read "${name}". Try saving a JPG or PNG copy and uploading again.`);
+          };
           reader.onload = (ev) => {
             const img = new Image();
+            img.onerror = () => {
+              resetInput();
+              if (isHeic) {
+                showToast(`"${name}" is an iPhone HEIC photo this browser can't open. Screenshot it or save as JPG/PNG and try again!`);
+              } else {
+                showToast(`Couldn't open "${name}" — unsupported format or incomplete download. Try a JPG/PNG copy or screenshot.`);
+              }
+            };
             img.onload = () => {
-              const maxW = 1200;
-              let w = img.width, h = img.height;
-              if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
-              const canvas = document.createElement('canvas');
-              canvas.width = w; canvas.height = h;
-              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              setFn(canvas.toDataURL('image/jpeg', 0.8));
-              const lbl = document.getElementById(labelId);
-              if (lbl) lbl.textContent = `Ready: ${file.name.slice(0, 22)}`;
-              showToast('Photo ready—click Save Spotlight!');
+              try {
+                const maxW = 960;
+                let w = img.width, h = img.height;
+                if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.74);
+                setFn(dataUrl);
+                if (lbl) lbl.textContent = `Ready: ${name.slice(0, 22)}`;
+                const prev = document.getElementById(previewId);
+                if (prev) { prev.src = dataUrl; prev.classList.remove('hidden'); }
+                resetInput();
+                showToast('Photo ready—click Save Spotlight!');
+              } catch (err) {
+                resetInput();
+                showToast(`Couldn't process "${name}". Try a smaller JPG/PNG copy or screenshot.`);
+              }
             };
             img.src = ev.target.result;
           };
           reader.readAsDataURL(file);
         });
       }
-      bindSpotFileInput('champFirstFile', 'champFirstFileLabel', (data) => { pendingChampFirstImg = data; });
-      bindSpotFileInput('champTopFile', 'champTopFileLabel', (data) => { pendingChampTopImg = data; });
+      bindSpotFileInput('champFirstFile', 'champFirstFileLabel', 'champFirstPreview', (data) => { pendingChampFirstImg = data; });
+      bindSpotFileInput('champTopFile', 'champTopFileLabel', 'champTopPreview', (data) => { pendingChampTopImg = data; });
 
       document.getElementById('clearPoolPlayersBtn').addEventListener('click', () => {
         if (!confirm("Reset the Pool League roster? This clears the current Pool player list so you can start fresh with your real Tuesday/Friday crew. (Poker stats are untouched.)")) return;
